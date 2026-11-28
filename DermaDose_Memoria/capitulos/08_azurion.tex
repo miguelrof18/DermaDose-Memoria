@@ -1,9 +1,9 @@
 \chapter{Adaptación de investigación a Philips Azurion}
 
 \section{Equipo y alcance del perfil}
-El perfil \codigo{azurion_benmakhlouf_spekpy.json} modela un Philips Azurion con conjunto de tubo MRC 200 0407. Usa tungsteno como aproximación del blanco, un ángulo de ánodo de $11^\circ$ y una filtración fija nominal de \num{2.5} mm Al equivalentes. La documentación del fabricante respalda este valor como mínimo del conjunto tubo--carcasa, mientras que la filtración efectiva de la instalación queda pendiente de caracterización. Los escenarios de \num{3.1} mm Al y $12^\circ$ pertenecen a configuraciones históricas \citep{philipsifu,clarity}.
+El perfil \codigo{azurion_benmakhlouf_spekpy.json} (versión \codigo{MRC2000407-HVL-RESEARCH-v1}) modela un Philips Azurion con conjunto de tubo MRC 200 0407. Usa tungsteno como aproximación del blanco, un ángulo de ánodo de $11^\circ$ y una filtración fija efectiva de \num{4.270081} mm Al, ajustada a la primera capa hemirreductora medida en la sala sin filtro añadido (sección~\ref{sec:ajuste_radimetrics}). El mínimo documental del conjunto tubo--carcasa, 2,5 mm Al equivalentes, se conserva como escenario nominal en \codigo{derived_mrc200_nominal}. Los escenarios de \num{3.1} mm Al y $12^\circ$ pertenecen a configuraciones históricas \citep{philipsifu,clarity}.
 
-Los parámetros de geometría y las correcciones de kerma y transmisión de mesa del perfil son valores de investigación. DermaDose registra la identidad declarada en el RDSR y la identidad configurada para hacer visible su concordancia. La mesa puede referenciarse a la posición del primer evento para reproducir desplazamientos relativos. El origen absoluto de sala y la posición anatómica del paciente requieren una referencia independiente.
+El perfil incluye la descripción de la mesa de Hemodinámica~1 (tablero de $3160\times500\times30$ mm, configuración Radimetrics de la sala) y su matriz de movimiento $S$, con los signos verificados en la sección~\ref{sec:lecturas_azurion}. La referencia del tablero en la sala (\codigo{table_calibration.reference}) está vacía hasta medir un marcador; mientras tanto, el lanzador la estima y lo registra. Las correcciones de kerma ($CF=1$) y de transmisión de mesa ($T=0{,}8$) son valores sintéticos. DermaDose registra la identidad declarada en el RDSR y la identidad configurada para hacer visible su concordancia.
 
 \section{Filtración registrada y selección de factores}
 La documentación consultada describe filtros de \num{0.1}, \num{0.4} y \num{0.9} mm Cu acompañados de 1 mm Al para el limitador especificado \citep{philipsifu,clarity}. El lector conserva ambos materiales. Una declaración explícita de filtro no insertado equivale a cero filtración añadida; una filtración que el informe no identifica se conserva como desconocida.
@@ -13,7 +13,9 @@ Con la política \codigo{fixed_plus_event}, se consulta la familia de aluminio t
 a_{\mathrm{total},e}=a_{\mathrm{fijo}}+a_{\text{añadido},e},\qquad
 c_e=c_{\text{añadido},e}.
 \end{equation}
-La clave \codigo{inherent_al_mm} representa el Al fijo efectivo del escenario. En el perfil nominal, los eventos sin filtro añadido usan \num{2.5} mm Al y los eventos con 1 mm Al añadido usan \num{3.5} mm Al. La tabla~\ref{tab:groups} ilustra esta distinción con un RDSR de trabajo.
+La clave \codigo{inherent_al_mm} representa el Al fijo efectivo del escenario. En el perfil vigente, los eventos sin filtro añadido usan \num{4.27} mm Al y los eventos con 1 mm Al añadido usan \num{5.27} mm Al; en el escenario nominal serían 2,5 y 3,5 mm. La figura~\ref{fig:filtracion} resume la contabilidad y la tabla~\ref{tab:groups} ilustra la distinción con un RDSR de trabajo.
+\begin{figure}[htbp]\centering\resizebox{\textwidth}{!}{\input{figuras/filtracion}}
+\caption{Filtración que define la calidad de cada evento: Al fijo efectivo del perfil, más el Al y el Cu añadidos que declara el RDSR. No se usan equivalencias constantes entre materiales.}\label{fig:filtracion}\end{figure}
 
 \begin{table}[htbp]\centering
 \caption{Filtración añadida observada en el RDSR de trabajo.}\label{tab:groups}
@@ -27,7 +29,7 @@ Total & & & 101\\\bottomrule
 \fuente{Inspección de \codigo{0_anon.dcm} mediante \codigo{inspect_azurion}; salida agregada conservada, sin exportar el DICOM.}
 \end{table}
 
-La tabla clínica original dejaba fuera algunas combinaciones registradas, entre ellas un evento de 46 kVp frente al límite publicado de 50 kVp. El perfil nominal consulta tablas derivadas de los factores monoenergéticos de Benmakhlouf. El procedimiento espectral se describe en el capítulo siguiente. En la consulta se comprueban la familia de aluminio, la tensión, el cobre y el lado equivalente del campo en la superficie. Los valores fuera del dominio se notifican y no se extrapolan.
+La tabla clínica original dejaba fuera algunas combinaciones registradas, entre ellas un evento de 46 kVp frente al límite publicado de 50 kVp. El perfil consulta tablas derivadas de los factores monoenergéticos de Benmakhlouf, que en el dataset vigente cubren de 40 a 125 kV. El procedimiento espectral se describe en el capítulo siguiente. En la consulta se comprueban la familia de aluminio, la tensión, el cobre y el lado equivalente del campo en la superficie. Los valores fuera del dominio se notifican y no se extrapolan.
 
 \section{Distancias ausentes y recuperación trazable}
 DermaDose conserva las distancias válidas del RDSR. En el perfil de investigación puede recuperar una SID ausente o no positiva cuando las otras distancias son válidas y hay eventos cercanos concordantes del mismo plano. Si faltan la distancia foco--isocentro o foco--referencia, la recuperación requiere que los eventos inmediatamente anterior y posterior coincidan con el evento en plano, sistema y posición de mesa y angulación, y que sus tres distancias sean válidas y concordantes. Los valores válidos del propio evento se conservan. Si la geometría sigue siendo indeterminada, el cálculo se detiene.
@@ -35,5 +37,5 @@ DermaDose conserva las distancias válidas del RDSR. En el perfil de investigaci
 En el RDSR de la tabla~\ref{tab:groups}, esta regla recuperó para un evento con tres distancias nulas una SID de \num{996.7} mm, una distancia foco--isocentro de 810 mm y una distancia foco--referencia de 660 mm. Se verificó la preparación de los 101 eventos, conservando su kerma original. Los resultados distinguen los valores registrados de los estimados e identifican los eventos utilizados como referencia. El DICOM de origen se conserva.
 
 \section{Caracterización pendiente}
-Para interpretar la dosis como representativa de la instalación deben comprobarse la filtración o calidad del haz, las referencias de mesa, la calibración del kerma y la transmisión del tablero. La recuperación de distancias y la ampliación de las tablas mejoran la cobertura del cálculo de investigación. La colocación anatómica y la validación dosimétrica siguen requiriendo comprobaciones independientes.
+Para interpretar la dosis como representativa de la instalación deben comprobarse la calidad del haz, las referencias de mesa, la calibración del kerma y la transmisión del tablero. La calidad dispone ya de un ajuste a la HVL medida, pendiente de resolver su discrepancia con una serie anterior; la mesa tiene ejes y signos verificados, pero no una referencia medida; las hojas de calibración del kerma y de transmisión de mesa y colchoneta están preparadas sin medidas. La recuperación de distancias y la ampliación de las tablas mejoran la cobertura del cálculo de investigación. La colocación anatómica y la validación dosimétrica siguen requiriendo comprobaciones independientes.
 \FloatBarrier

@@ -1,0 +1,30 @@
+% Diferencia con la dosis medida por caso (conjunto RFM 2024). Datos: datos/rfm2024_diferencias.dat
+\begin{tikzpicture}
+\begin{axis}[dermaplot,height=7.6cm,
+ xmin=0.3,xmax=27.7,ymin=-17.5,ymax=15,
+ xtick={1,...,27},xticklabel style={font=\scriptsize},
+ ytick={-13,-6.5,0,6.5,13},
+ yticklabels={$-13$,$-6{,}5$,$0$,$+6{,}5$,$+13$},
+ xlabel={Caso},ylabel={Diferencia con $D_{w}$ medida (\%)},
+ grid=none,
+ legend style={at={(.5,1.03)},anchor=south,legend columns=2,font=\small,/tikz/every even column/.append style={column sep=10pt}},
+ clip=false]
+\fill[gray!12](axis cs:0.3,-6.5)rectangle(axis cs:27.7,6.5);
+\draw[gristexto,dashed](axis cs:0.3,13)--(axis cs:27.7,13);
+\draw[gristexto,dashed](axis cs:0.3,-13)--(axis cs:27.7,-13);
+\draw[gristexto](axis cs:0.3,0)--(axis cs:27.7,0);
+\draw[gray!50](axis cs:11.5,-17.5)--(axis cs:11.5,15);
+\node[nota,anchor=north west]at(axis cs:0.4,13){Tolerancia del 95\,\%};
+\node[nota,anchor=south west]at(axis cs:0.4,6.5){Banda del 68\,\%};
+\node[rotulo,anchor=south]at(axis cs:6,-17.2){Canon Infinix-8000};
+\node[rotulo,anchor=south]at(axis cs:19.5,-17.2){Philips Azurion 7 M20};
+\addplot[only marks,mark=o,mark size=2.6pt,gray!70!black,line width=.8pt]table[x=caso,y=skindose2d]{datos/rfm2024_diferencias.dat};
+\addlegendentry{SkinDose2D (valores publicados)}
+\addplot[only marks,mark=*,mark size=2.6pt,azul]table[x=caso,y=dermadose]{datos/rfm2024_diferencias.dat};
+\addlegendentry{DermaDose 0.8.0}
+\node[font=\scriptsize,text=azul,anchor=south]at(axis cs:9,8.2){$+7{,}9$};
+\node[font=\scriptsize,text=azul,anchor=north]at(axis cs:10,-9.1){$-8{,}7$};
+\node[font=\scriptsize,text=azul,anchor=south]at(axis cs:23,7.2){$+6{,}9$};
+\node[font=\scriptsize,text=azul,anchor=south]at(axis cs:27,7.1){$+6{,}7$};
+\end{axis}
+\end{tikzpicture}

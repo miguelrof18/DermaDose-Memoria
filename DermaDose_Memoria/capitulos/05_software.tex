@@ -1,6 +1,6 @@
 \chapter{Arquitectura, lectura RDSR y trazabilidad}
 \section{Separación de responsabilidades}
-El paquete separa la lectura de datos, configuración, geometría, factores, cálculo, métricas y presentación. \codigo{rdsr.py} transforma el árbol DICOM en eventos; \codigo{config.py} construye un equipo; \codigo{geometry.py} proyecta el haz; \codigo{raytrace.py} resuelve primera entrada; \codigo{engine.py} aplica la ecuación y acumula. \codigo{surface_factors.py} y \codigo{factor_tables.py} separan datos físicos e interpolación. \codigo{spectral.py} genera tablas sin alterar el conjunto publicado.
+El paquete separa la lectura de datos, configuración, geometría, factores, cálculo, métricas y presentación. \codigo{rdsr.py} transforma el árbol DICOM en eventos; \codigo{config.py} construye un equipo; \codigo{geometry.py} proyecta el haz; \codigo{raytrace.py} resuelve primera entrada; \codigo{engine.py} aplica la ecuación y acumula. \codigo{surface_factors.py} y \codigo{factor_tables.py} separan datos físicos e interpolación. \codigo{spectral.py} genera tablas sin alterar el conjunto publicado. \codigo{reference_frames.py} implementa la cadena TC $\to$ tablero $\to$ isocentro, \codigo{placement.py} estima los eslabones que faltan y \codigo{table_calibration.py} obtiene la matriz de movimiento de la mesa. \codigo{example_runner.py} prepara un caso a partir de una carpeta y \codigo{reporting.py} e \codigo{interactive.py} escriben los informes y el visor.
 
 La separación facilita probar funciones sin confundir resultados de visualización con resultados numéricos. También permite introducir un nuevo dataset con el mismo formalismo, siempre que declare medio, ejes, geometría y procedencia. La compatibilidad de esquema es un requisito informático; la compatibilidad física necesita un análisis adicional.
 \begin{figure}[htbp]\centering\input{figuras/flujo}
@@ -34,19 +34,27 @@ Cuando mínimo y máximo difieren, el lector rechaza el evento: el intervalo no 
 \section{Configuración y control de aplicabilidad}
 El JSON de equipo debe incluir versión y bloques coherentes de geometría, paciente y factores. El archivo de metadatos de una exportación de malla no es una configuración completa de DermaDose. El error ``falta version'' observado al usarlo como perfil no se soluciona añadiendo una etiqueta arbitraria: faltan definiciones físicas y geométricas.
 
-Las rutas se resuelven respecto a la configuración. Mover el JSON a una carpeta de ejemplo cambia la relación con la malla y el dataset. Los errores de archivo ausente son problemas de localización, diferentes de un evento fuera de dominio o de una geometría inválida. El anexo ofrece una estructura reproducible que evita depender de la carpeta actual de la terminal.
+Las claves desconocidas del JSON de equipo generan avisos en \codigo{configuration_warnings}; los nombres que empiezan por un guion bajo se tratan como comentarios. Las rutas se resuelven respecto a la configuración. Mover el JSON a una carpeta de ejemplo cambia la relación con la malla y el dataset. Los errores de archivo ausente son problemas de localización, diferentes de un evento fuera de dominio o de una geometría inválida. El anexo ofrece una estructura reproducible que evita depender de la carpeta actual de la terminal.
 
 El perfil Azurion exige indicadores de caracterización cuando no se permiten hipótesis. Marcar esos indicadores a verdadero no realiza una calibración: deben estar respaldados por medidas, identificación del equipo y un registro de su evaluación. En investigación se permiten sustituciones explícitas, registradas en la calidad del evento, que siguen siendo hipótesis.
 
 \section{Caché y acumulación}
-La caché conserva proyecciones de geometrías exactamente coincidentes. Reutiliza la selección y magnitudes geométricas, mientras que kerma y factores se recalculan para cada evento. La corrección de la caché se evalúa comparando mapas con la vía sin caché, no únicamente tiempos.
+La caché conserva proyecciones de geometrías exactamente coincidentes: mismo plano, ángulos, posición de mesa, distancias y campo. Reutiliza la selección y las magnitudes geométricas, mientras que kerma y factores se recalculan para cada evento. Desde la versión 0.6.0 es una caché LRU limitada a 256 MiB, en lugar de dos entradas fijas; cada entrada ocupa unos 74 bytes por punto de superficie. La corrección de la caché se evalúa comparando mapas con la vía sin caché, no únicamente tiempos.
 
-La suma mantiene los índices de una superficie fija. Con $N$ elementos y $E$ eventos, conservar todos los mapas en \codigo{float64} exige al menos $8NE$ bytes, antes de añadir geometría, índices y copias. La implementación actual puede crear matrices apiladas para acumular, con un máximo de memoria superior al almacenamiento base.
+La suma mantiene los índices de una superficie fija y se hace en el orden de los eventos. Los mapas por evento se guardan dispersos (\codigo{EventMaps}): para cada evento, los índices y valores de los puntos irradiados, en \codigo{float64} y sin pérdida. La memoria crece con las caras irradiadas de cada evento, no con el producto eventos $\times$ puntos, y no se crea ninguna matriz apilada para acumular. La contribución de cada evento al punto del máximo se lee sin densificar los mapas.
 
-La trazabilidad por evento es valiosa para explicar máximos y depurar casos, pero tiene un coste. Una futura acumulación por bloques deberá decidir qué contribuciones conservar, cómo permitir inspección posterior y cómo mantener igualdad numérica dentro de tolerancias justificadas.
+El progreso se informa por evento con su duración. El bloque \codigo{performance} de \codigo{resultados.json} desglosa el tiempo en preparación de la superficie, proyección, dosimetría y métricas, y la orden \codigo{run} añade la exportación. Con mallas de más de \num{200000} caras, la media de 1 cm$^2$ se omite salvo que \codigo{max_neighbourhood_faces} lo permita, y el resultado lo declara.
 
 \section{Salidas y procedencia}
-Las salidas incluyen un informe JSON, matrices de mapa en NPZ, tabla de eventos, figuras, histograma dosis--área y visor HTML. Deben conservar etapa física, medio, factores, geometría, advertencias y huellas de entradas. Los metadatos tabulados registran nodos fuente y si la consulta es exacta o interpolada.
+Las salidas de un caso son:
+\begin{itemize}
+\item \codigo{resultados.json}: máximo con su nombre físico, contribución de cada evento al máximo, métricas de superficie, factores y su procedencia, incertidumbre parcial, rendimiento, avisos de configuración y, con malla registrada, \codigo{placement_chain} y \codigo{ct_registration}.
+\item \codigo{mapa_dosis.npz}, \codigo{eventos.csv} e \codigo{histograma_dosis_area.png} y \codigo{.csv}.
+\item \codigo{mapa_3d_interactivo.html}: visor con los mapas por evento dispersos y el panel de factores.
+\item \codigo{configuracion_efectiva.json} y \codigo{seleccion_entrada.json}: configuración realmente usada, con las estimaciones de colocación, y entradas seleccionadas.
+\item \codigo{diagnostico_geometria.json}, si ningún haz alcanza la malla.
+\end{itemize}
+Deben conservar etapa física, medio, factores, geometría, advertencias y huellas de entradas. Los metadatos tabulados registran nodos fuente y si la consulta es exacta o interpolada.
 
 La presencia de un \emph{hash} no acredita que una tabla sea correcta: acredita correspondencia con unos bytes identificados. Su utilidad es detectar modificaciones y permitir repetir el mismo cálculo. La revisión humana de unidades, transcripción y definición física sigue siendo necesaria.
 

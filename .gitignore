@@ -1,0 +1,12 @@
+# Ficheros auxiliares de LaTeX: dependen de la instalación y se regeneran al compilar.
+*.aux
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz

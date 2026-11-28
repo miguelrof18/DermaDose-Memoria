@@ -31,3 +31,20 @@ El factor combinado convierte kerma en aire libre en kerma en agua superficial. 
 Siguen pendientes la identidad y configuración exactas del tubo, la calidad espectral independiente, transmisión y endurecimiento de mesa, oblicuidad y borde de campo, registro anatómico y comparación dosimétrica externa. Una superficie cerrada puede contener errores anatómicos o autointersecciones no detectadas. El refinamiento no recupera anatomía perdida por segmentación o simplificación. La primera entrada y los factores locales no sustituyen transporte de radiación.
 
 Las correcciones aumentan la trazabilidad y consistencia. No permiten afirmar que todo RDSR de Azurion sea procesable ni que un cálculo terminado esté clínicamente validado.
+
+\section{Revisión de noviembre de 2026: versiones 0.6.0 a 0.8.0}
+\label{sec:revision_noviembre}
+La revisión de noviembre contrastó de nuevo el código completo. La versión 0.6.0 no cambia la física: en los casos de regresión comparados, los mapas, las métricas y la media de 1 cm$^2$ son idénticos a los de la versión 0.5.3. Corrige estos errores:
+\begin{enumerate}
+\item \textbf{Huellas de las tablas derivadas.} Git convertía los finales de línea de los CSV espectrales y su SHA-256 dejaba de coincidir fuera de Windows. Ahora se conservan byte a byte.
+\item \textbf{Convergencia de malla.} La orden \codigo{mesh_convergence} llamaba a un método inexistente.
+\item \textbf{Incertidumbre.} La propagación descartaba el desplazamiento muestreado del paciente cuando el registro TC--tablero era provisional, y el presupuesto parcial nombraba \codigo{bsf} y \codigo{f_skin} con el proveedor tabulado.
+\item \textbf{Visor y rutas.} El panel de factores del visor quedaba vacío, y la sustitución por factores históricos resolvía rutas desde la carpeta de trabajo.
+\item \textbf{Postura.} La colocación automática leía la postura del texto descriptivo del RDSR en lugar de sus códigos.
+\end{enumerate}
+
+La versión 0.7.0 corrige un error de geometría de mayor alcance: la geometría heredada de los perfiles Azurion asignaba las lecturas de mesa longitudinal y lateral al revés que la configuración Radimetrics de la sala. Se sustituyen todas las colocaciones anteriores por la cadena del capítulo~\ref{chap:referencias}, en la que una lectura sin caracterizar detiene el cálculo si cambia, en lugar de suponer un sentido.
+
+La versión 0.8.0 incorpora la interpolación opcional entre familias de Al y fija el signo lateral de la mesa del Azurion con los RDSR del conjunto RFM 2024 (capítulo~\ref{chap:rfm2024}).
+
+En el proyecto de esta memoria, los ficheros auxiliares de compilación guardados en el repositorio (\codigo{.aux}, \codigo{.toc} y similares) procedían de otra versión de babel e impedían compilar en una instalación limpia. Se retiran del control de versiones; el PDF compilado se conserva. También se corrige la macro de código de la memoria, que suprimía los espacios: órdenes como \codigo{python -m pytest} o conceptos como \codigo{X-Ray Radiation Dose SR Storage} aparecían sin separación.

@@ -88,14 +88,12 @@ Etapa & Términos añadidos & Interpretación\\\midrule
 \subsection{Identificación inequívoca de las salidas}
 La magnitud se nombra según la etapa y el medio, no únicamente por su unidad. En esta memoria se utiliza \emph{máximo de kerma en aire trasladado} para \codigo{free_air}, \emph{máximo de kerma incidente corregido} para \codigo{calibrated_air} y \emph{máximo de dosis superficial modelada en agua} para \codigo{skin_dose} con el proveedor de agua. Ninguno de los dos primeros se denomina PSD en tejido.
 
-La interfaz existente conserva el campo heredado \codigo{psd_point_gy}; esta edición documental no modifica el programa ni sus archivos de resultados. Al utilizar ese campo se deben comprobar conjuntamente \codigo{stage}, \codigo{quantity}, el medio declarado y el proveedor. No se presupone que el nombre heredado sea una definición física. La nomenclatura explícita recomendada para una futura actualización de la interfaz es:
+Desde la versión 0.6.0, \codigo{resultados.json} nombra el máximo según su etapa:
 \begin{itemize}[leftmargin=*]
-\item \codigo{max_air_kerma_gy}: máximo de kerma en aire de la etapa indicada; distinguir traslado y corrección mediante \codigo{stage}.
-\item \codigo{max_modeled_surface_dose_gy}: máximo superficial modelado, acompañado del medio y de las aproximaciones del proveedor.
+\item \codigo{max_air_kerma_gy} en las etapas \codigo{free_air} y \codigo{calibrated_air}: máximo de kerma en aire; \codigo{stage} distingue traslado y corrección.
+\item \codigo{max_modeled_surface_dose_gy} en \codigo{skin_dose}: máximo superficial modelado, acompañado de \codigo{dose_medium} y de las aproximaciones del proveedor.
 \end{itemize}
-Estos nombres son una propuesta de contrato de salida, no claves nuevas ya implementadas. Los informes y tablas de esta memoria emplean las denominaciones físicas anteriores; una salida en agua no se presenta como dosis absorbida en tejido a una profundidad clínica concreta sin justificación adicional.
-
-
+\codigo{psd_point_definition} describe en palabras la magnitud de cada etapa. El campo heredado \codigo{psd_point_gy} se conserva con el mismo valor por compatibilidad; al usarlo deben comprobarse conjuntamente \codigo{stage}, \codigo{quantity}, el medio y el proveedor. Los informes y tablas de esta memoria emplean las denominaciones físicas anteriores; una salida en agua no se presenta como dosis absorbida en tejido a una profundidad clínica concreta sin justificación adicional.
 
 \begin{figure}[htbp]\centering\input{figuras/ecuacion}
 \caption{Contribución física de los siete términos de la ecuación operativa. El producto determina la dosis de un evento en un elemento; la suma acumula eventos en ese mismo lugar. Los pictogramas son esquemas didácticos, no simulaciones de transporte.}\label{fig:ecuacion}\end{figure}
@@ -165,7 +163,7 @@ El factor $CF$ debe relacionar el indicador con una referencia de kerma en la mi
 
 El perfil $P$ permite modificar la distribución transversal. Su normalización debe ser consistente con el punto donde se define $\Ka$. Una función relativa cuyo valor central no corresponde a esa normalización puede cambiar toda la escala de dosis. El efecto talón no aparece automáticamente por usar un ánodo de tungsteno en los factores centrales; requiere una representación espacial o espectral fuera del eje.
 
-La transmisión se aplica únicamente si el segmento foco--superficie cruza la mesa antes del punto de entrada. El código admite una transmisión total o el producto de una parte normal y otra angular, evitando la coexistencia de ambas parametrizaciones. La configuración de investigación emplea $T=\num{0.8}$ para los rayos que cruzan la mesa y corrección angular unidad. Son valores sintéticos.
+La transmisión se aplica únicamente si el segmento foco--superficie cruza la mesa antes del punto de entrada. El código admite una transmisión total o el producto de una parte normal y otra angular, evitando la coexistencia de ambas parametrizaciones. El perfil Azurion vigente emplea $T=\num{0.8}$ para los rayos que cruzan la mesa y corrección angular unidad. Son valores sintéticos: la hoja «Transmisión mesa y colchoneta» de la sala está preparada, pero sin medidas. Las tablas admiten como ejes el kVp, el Cu, el área del campo y el ángulo del rayo con la mesa; la verificación del capítulo~\ref{chap:rfm2024} usa así el ajuste genérico de DeLorenzo et al.~\citep{delorenzo2018}, cuya dependencia con el kVp no reproducen las medidas de ese conjunto.
 
 Aplicar una transmisión escalar reduce amplitud, pero no endurece el espectro usado para $C$. En el equipo real la mesa puede cambiar ambas cosas. Una futura implementación coherente debería usar el espectro transmitido para los factores correspondientes o un factor efectivo medido con la misma definición, sin duplicar la atenuación.
 

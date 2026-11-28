@@ -1,0 +1,111 @@
+\chapter{Sistemas de referencia y colocación del paciente}
+\label{chap:referencias}
+Desde la versión 0.7.0, DermaDose coloca la malla del paciente con una sola cadena de transformaciones rígidas: TC (C) $\to$ tablero (T) $\to$ isocentro (I). Cada eslabón procede de una medida o de una estimación declarada. El cálculo de dosis no distingue entre ambas; los resultados indican qué eslabones se han estimado y con qué hipótesis. Esta cadena sustituye a las colocaciones anteriores, que trataban por separado el XCAT, el TC sin registro y la referencia al primer evento.
+
+\section{Marcos}
+\begin{table}[htbp]\centering\small
+\caption{Marcos de la cadena de colocación.}\label{tab:marcos}
+\begin{tabularx}{\textwidth}{p{25mm}YY}\toprule
+Marco & Origen & Ejes positivos\\\midrule
+C · TC & Cero de las coordenadas físicas DICOM del TC. & $x$ izquierda del paciente, $y$ posterior, $z$ cabeza (LPS).\\
+T · tablero & Centro del borde de cabecera, sobre la cara superior del tablero. & $x$ izquierda del tablero, $y$ abajo, $z$ hacia la cabecera.\\
+I · angiógrafo & Isocentro del arco. & Paralelos a T con el tablero nivelado y sin giro.\\\bottomrule
+\end{tabularx}
+\end{table}
+DermaDose Surface exporta la malla en RAS; su conversión a LPS es $(x,y,z)\to(-x,-y,z)$. Internamente, el motor expresa los ángulos del arco en los ejes (izquierda, cabecera, arriba). La matriz fija \codigo{ROOM_FROM_I} permuta los ejes de I a esos ejes; no contiene traslación ni datos de sala.
+
+\begin{figure}[htbp]\centering\resizebox{\textwidth}{!}{\input{figuras/cadena_referencias}}
+\caption{Cadena C $\to$ T $\to$ I en un corte sagital esquemático, sin escala. El anclaje $a$, a una distancia $d$ de la cabecera y una altura $e$ sobre el tablero, fija la malla ($M_{T\leftarrow C}$). La posición del origen del tablero en el isocentro, $\vect t_k=\vect t_0+S(\vect m_k-\vect m_0)$, cambia con las lecturas de mesa de cada evento; en la referencia estimada, el punto diana coincide con el isocentro en el evento de referencia.}\label{fig:cadena_referencias}
+\end{figure}
+
+\section{Ecuaciones}
+Para un punto $\vect p_C$ de la malla y el evento $k$:
+\begin{align}
+\vect p_T&=R_{T\leftarrow C}\,\vect p_C+\vect t_{T\leftarrow C},\qquad
+\vect t_{T\leftarrow C}=\vect a_T-R_{T\leftarrow C}\,\vect a_C,\qquad
+\vect a_T=(0,\,-e,\,-d),\label{eq:tc_tablero}\\
+\vect t_k&=\vect t_0+S\,(\vect m_k-\vect m_0),\qquad
+\vect p_I(k)=R_{I\leftarrow T}\,\vect p_T+\vect t_k,\qquad R_{I\leftarrow T}=\mathrm{Id}_3,\label{eq:tablero_iso}\\
+M_{I\leftarrow C}(k)&=M_{I\leftarrow T}(k)\,M_{T\leftarrow C}.
+\end{align}
+$\vect a_C$ y $\vect a_T$ son el mismo anclaje expresado en el TC y en el tablero; $e$ es el espesor de la colchoneta bajo carga y $d$ la distancia desde la cabecera. $\vect m_k$ agrupa las lecturas longitudinal, lateral y altura del evento (DCM 113751, 113752 y 113753), en mm. La columna $j$ de la matriz $S$ es el desplazamiento en I por mm de cambio de la lectura $j$. $\vect t_0$ es la posición de $O_T$ en I cuando las lecturas valen $\vect m_0$.
+
+La cadena es rígida y la mesa se supone nivelada, sin giro y quieta durante cada evento. Las inclinaciones de mesa (DCM 113754--113756) y las posiciones finales, si el RDSR las incluye, permiten comprobar esa hipótesis; no se usan para corregirla.
+
+\begin{criterio}{Ejemplo numérico verificado}
+Con $R_{T\leftarrow C}=\mathrm{Id}$, $\vect a_C=(20,110,-140)$ y $\vect a_T=(0,-35,-280)$ mm, resulta $\vect t_{T\leftarrow C}=(-20,-145,-140)$ mm. Un marcador en $(95,-5,-225)$ mm de T, localizado en $(95,120,275)$ mm de I con lecturas $\vect m_0=(420,-10,155)$ mm, da $\vect t_0=(0,125,500)$ mm. El punto $\vect p_C=(20,110,-360)$ mm queda en $(0,90,0)$ mm de I. Tras un movimiento a $\vect m_1=(320,35,185)$ mm con la matriz ilustrativa del ejemplo, $S\,\Delta\vect m=(45,-30,100)$ mm y el punto pasa a $(45,60,100)$ mm. La prueba automática \codigo{test_document_worked_example} reproduce estos valores y la transformación inversa.
+\end{criterio}
+
+\section{Evidencia de cada eslabón}
+\begin{table}[htbp]\centering\small
+\caption{Eslabones de la cadena, su origen medido y la estimación que se aplica si falta.}\label{tab:eslabones}
+\begin{tabularx}{\textwidth}{p{19mm}YYp{30mm}}\toprule
+Eslabón & Medido o explícito & Estimación, si falta & Dónde queda\\\midrule
+$M_{T\leftarrow C}$ & \codigo{registro_tc.json} de DermaDose Surface (anclaje de hombros), anclaje y rotación manuales, o tres o más marcas. & Rotación según la postura codificada del RDSR. Punto diana sobre la línea media del tablero, con la espalda apoyada en la colchoneta y a la distancia $d$ de la cabecera. & \codigo{patient.ct_registration}\\
+$\vect t_0$, $\vect m_0$ & Marcador con coordenadas en T y en I (medidas o dos vistas calibradas) y las lecturas de esa posición. & Técnica isocéntrica: el punto diana estaba en el isocentro durante el evento de referencia, por defecto el primero con kerma. & \codigo{table_calibration.reference}\\
+$S$ & \codigo{motion_matrix_i_per_mm}, obtenida con movimientos de un solo eje. & Ninguna. Una columna nula solo se admite si esa lectura no cambia entre eventos. & \codigo{motion_matrix_status}\\
+$R_{I\leftarrow T}$ & Tablero nivelado y sin giro. & --- & ---\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Registro del TC en el tablero}
+El punto diana del TC se elige en este orden:
+\begin{enumerate}
+\item El anclaje de DermaDose Surface que coincide con la región diana codificada en el RDSR.
+\item El anclaje torácico de Slicer, punto medio de dos regiones pulmonares plausibles.
+\item Un punto al nivel cardiaco, 180 mm caudal al anclaje posterior de hombros y a media profundidad de la sección.
+\item El centro geométrico de la malla, marcado como tal: no es un órgano ni la región irradiada.
+\end{enumerate}
+La rotación $R_{T\leftarrow C}$ procede de la postura que codifica el RDSR (orientación, modificador y relación paciente--mesa, DCM 113743--113745). Solo se combinan códigos completos y coherentes entre eventos; nunca se interpreta el texto descriptivo. La espalda se apoya en la colchoneta buscando la superficie posterior de la malla en una franja de $\pm50$ mm alrededor del nivel del punto diana.
+
+Si el perfil de la mesa no indica otra cosa, el espesor bajo carga se estima como el 60\,\% del espesor libre de la colchoneta. La distancia de la cabecera al plano de hombros toma el valor típico del perfil de la sala, 400 mm en el Azurion de Hemodinámica~1. Sin registro, el punto diana se coloca en el tablero a esa distancia más 180 mm, el nivel cardiaco supuesto; con el fantoma XCAT, el anclaje posterior de hombros se coloca directamente a la distancia de hombros. Ambos valores pueden fijarse con \codigo{--espesor-colchoneta-mm} y \codigo{--distancia-hombros-mm}, y quedan registrados con su origen.
+
+\subsection{Referencia del tablero en la sala}
+Sin un marcador medido, la referencia se estima con la técnica isocéntrica:
+\begin{equation}
+\vect p_I=\vect p_T+\vect t_0=\vect 0\quad\Longrightarrow\quad
+\vect t_0=-\left(R_{T\leftarrow C}\,\vect a+\vect t_{T\leftarrow C}\right),
+\end{equation}
+con $\vect m_0$ igual a las lecturas del evento de referencia. Este evento puede ser el primero con kerma, el de mayor kerma o uno numerado (\codigo{--evento-referencia first|max_kerma|N}). La hipótesis sitúa el mapa de forma plausible en un procedimiento isocéntrico. No es una calibración: si el operador no centró el punto diana, todo el mapa se desplaza la misma distancia.
+
+Para sustituir la estimación por una medida se fija un marcador con la mesa nivelada y quieta. Con la distancia cabecera--marcador $d$, la altura sobre el tablero $h$ y el lateral con signo $l$, su posición en T es $(l,-h,-d)$. Se guardan las lecturas del RDSR en esa posición y se localiza el marcador en I, directamente o con dos o más vistas calibradas (matriz de proyección I $\to$ píxel y píxel observado). Con estos datos, \codigo{table_placement} pasa de \codigo{estimated_reference} a \codigo{marker_reference}.
+
+\subsection{Matriz de movimiento de la mesa}
+La herramienta \codigo{python -m skindose_verifier.table_calibration} obtiene $S$ a partir de una serie con movimientos de un solo eje: las tomas 4--6 de la hoja «Calibración geométrica». Para cada movimiento se indica el evento, el sentido observado desde el paciente supino (izquierda, derecha, arriba, abajo, cabecera o pies) y, si se ha medido, el recorrido. Sin recorrido medido se supone ganancia unitaria y queda registrado. El perfil nuevo no sobrescribe el anterior.
+
+\section{Lecturas de mesa del Azurion}
+\label{sec:lecturas_azurion}
+La declaración de conformidad DICOM del Azurion lista las tres lecturas en mm, sin convenio de signo, origen ni eje. La configuración de Radimetrics de la sala (hoja «Calibración Radimetrics», celdas D57--D61) aporta los ejes. Los RDSR del conjunto de verificación de Gañán Mora et al. \citep{ganan2024} fijan los signos (capítulo~\ref{chap:rfm2024}). En sus casos angulados, la mesa se desplazó para mantener la cámara en el centro del campo. Ese desplazamiento coincide con el del centro del campo en el plano del IRP, $150\tan\theta$ mm.
+
+\begin{table}[htbp]\centering\small
+\caption{Signos de las lecturas de mesa del Azurion establecidos con los RDSR del conjunto RFM 2024. Desplazamiento esperado del centro del campo en el plano del IRP, 150 mm bajo el isocentro.}\label{tab:lecturas_azurion}
+\begin{tabular}{lllll}\toprule
+Caso & Ángulos (°) & Cambio de lectura (mm) & Esperado (mm) & Sentido\\\midrule
+13 & (30, 0) & longitudinal $-79$ & $-87$ & derecha\\
+14 & (45, 0) & longitudinal $-152$ & $-150$ & derecha\\
+15 & ($-15$, 0) & longitudinal $+44$ & $+40$ & izquierda\\
+16 & ($-15$, 15) & longitudinal $+43$; lateral $-41$ & $+40$; $-42$ & izquierda; pies\\
+17 & ($-15$, 30) & longitudinal $+43$; lateral $-90$ & $+40$; $-90$ & izquierda; pies\\
+18--19 & ($-30$, 0) & longitudinal $+94$ & $+87$ & izquierda\\
+24--27 & mesa $+11$ cm & altura $+111$ & $+110$ & arriba\\\bottomrule
+\end{tabular}
+\end{table}
+La lectura longitudinal es positiva hacia la izquierda del paciente y la lateral hacia la cabecera, como define DICOM. En Philips, por tanto, la lectura llamada longitudinal mueve el tablero de izquierda a derecha y la lateral de cabeza a pies. La altura crece hacia arriba, al contrario que la definición DICOM. Con las columnas en el orden (longitudinal, lateral, altura),
+\begin{equation}
+S_{\mathrm{Azurion}}=\begin{pmatrix}1&0&0\\0&0&-1\\0&1&0\end{pmatrix}\ \text{mm/mm}.
+\end{equation}
+Las ganancias coinciden con 1 mm/mm dentro de la tolerancia de centrado de la cámara ($\pm1$ cm). La geometría heredada anterior asignaba las lecturas longitudinal y lateral al revés y se ha retirado de los perfiles Azurion. Los datos proceden de otra instalación del mismo modelo; las tomas 4--6 de la sala de Valdecilla deben confirmar signos y ganancias de su mesa.
+
+\section{Resultados de la colocación}
+El lanzador (\codigo{python -m skindose_verifier.example_runner CASO}) aplica la tabla~\ref{tab:eslabones}. Solo estima eslabones si el perfil declara \codigo{azurion_profile.allow_research_assumptions} o si se usa \codigo{--permitir-estimaciones}. \codigo{configuracion_efectiva.json} guarda los valores usados, de modo que el mismo cálculo se repite sin volver a estimar. En \codigo{resultados.json}:
+\begin{itemize}
+\item \codigo{placement_chain} resume la cadena: estado de cada eslabón, $M_{T\leftarrow C}$, $\vect t_0$, $\vect m_0$ y las lecturas sin caracterizar.
+\item \codigo{ct_registration} contiene la evidencia completa, incluido el método y las hipótesis de cada estimación.
+\item \codigo{table_placement} vale \codigo{marker_reference} o \codigo{estimated_reference}.
+\item Antes de calcular, una comprobación geométrica preliminar detiene el cálculo si ningún haz puede alcanzar la malla, y escribe \codigo{diagnostico_geometria.json}.
+\end{itemize}
+El módulo de incertidumbre admite desplazamientos del paciente (\codigo{patient_x_mm}, \codigo{patient_y_mm}, \codigo{patient_z_mm}) y del foco. Con una malla registrada, el desplazamiento del paciente se aplica sobre la cadena sin mover el tablero, y el del foco se compensa en $\vect t_0$. La amplitud de esos desplazamientos la declara el usuario: no se deduce automáticamente de que la referencia sea estimada.
+
+\section{Límites}
+La cadena es rígida: no representa la respiración, la deformación por el apoyo ni los cambios de postura entre el TC y el procedimiento. Una referencia estimada sitúa el mapa de forma plausible para un caso isocéntrico, pero no es una calibración. La posición del máximo debe interpretarse como condicionada a las hipótesis que figuran en \codigo{placement_chain} y en la estimación de la referencia de sala. Un mapa en la región esperada es una comprobación de plausibilidad, no una prueba de registro.
+\FloatBarrier
