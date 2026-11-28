@@ -1,0 +1,159 @@
+\chapter{Verificación con el conjunto experimental RFM 2024}
+\label{chap:rfm2024}
+DermaDose 0.8.0 reproduce las 27 medidas del conjunto de Gañán Mora, Sánchez Casanueva y Fernández Soto \citep{ganan2024} dentro de la tolerancia del 13\,\% (95\,\%), y 23 de ellas dentro del 6,5\,\% (68\,\%). La diferencia media con la dosis medida es de $+3{,}0$\,\%, con una desviación típica del 3,3\,\%. Con el mismo criterio, los valores publicados de SkinDose2D dan $-1{,}2\pm4{,}2$\,\% y cinco casos fuera del 6,5\,\%.
+
+Es la primera comparación de DermaDose con medidas independientes. Las irradiaciones se hicieron en un Canon Infinix-8000 y en un Philips Azurion 7 M20 de otras instalaciones. El estudio verifica la implementación (geometría, factores y su combinación), pero no caracteriza el Azurion de Valdecilla ni sustituye las medidas de su mesa, su calibración y su colocación.
+
+\section{Conjunto y protocolo}
+El conjunto consta de 27 irradiaciones de un maniquí de agua ISO 4037 de $30\times30\times15$ cm, con el RDSR de cada una. La dosis se midió con una cámara Radcal Accu-Gold 10X6-60 colocada sobre la colchoneta, bajo la cara inferior del maniquí y en el centro del campo. En los haces angulados, la mesa se desplazó para mantener la cámara en el centro del campo. La magnitud de referencia es la dosis en agua $D_{w,Q}=K_{\mathrm{aire},w}\,k_f$ a la altura del IRP, o a IRP + 11 cm en los casos 24--27.
+
+\begin{table}[htbp]\centering\small
+\caption{Variables del conjunto RFM 2024. Numeración de los ficheros RDSR; la tabla 5 del artículo ordena los casos 8--10 de otra forma, y la dosis medida identifica cada uno sin ambigüedad.}\label{tab:rfm_casos}
+\begin{tabularx}{\textwidth}{p{14mm}p{22mm}Y}\toprule
+Casos & Equipo & Variable estudiada\\\midrule
+1 & Canon & Base: campo de $16{,}4\times16{,}4$ cm en el IRP, 80 kV, 0,2 mm Cu.\\
+2--3 & Canon & Filtración: 0,3 y 0,5 mm Cu.\\
+4--7 & Canon & Calidad: 60 y 100 kV; 60 kV con 1,8 mm Al; 120 kV con 0,5 mm Cu.\\
+8, 11 & Canon & Espesor: $+4$ cm de PMMA; $-6$ cm de agua.\\
+9--10 & Canon & Campo: $11\times11$ y $16{,}4\times22$ cm, con el detector a 910 mm.\\
+12 & Philips & Base: campo de $21{,}7\times16{,}8$ cm, 70 kV según el RDSR, 1 mm Al + 0,4 mm Cu.\\
+13--17 & Philips & Angulación (primaria, secundaria): (30, 0), (45, 0), ($-15$, 0), ($-15$, 15), ($-15$, 30).\\
+18--19 & Philips & ($-30$, 0) con campo de 12,8 cm y 0,4 o 0,1 mm Cu.\\
+20--23 & Philips & Campo de 14,8 cm entre 66 y 96 kV.\\
+24--27 & Philips & Mesa a IRP + 11 cm entre 66 y 95 kV.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+Según el artículo, la medida con la cámara tiene una incertidumbre del 4,3\,\% ($k=1$), dominada por su factor de calibración y su dependencia energética; combinada con la de $k_f$, la dosis de referencia queda en torno al 5,2\,\%. La predicción hereda además la incertidumbre de la calibración de la cámara de transmisión, 3,7\,\%. La diferencia esperada entre cálculo y medida sigue entonces una distribución $N(0;\,0{,}064)$. Una diferencia por encima del 6,5\,\% es una discrepancia con un 68\,\% de confianza; por encima del 13\,\%, con un 95\,\%. Los $K_{a,r}$ de los RDSR ya están corregidos por la calibración de la cámara de transmisión.
+
+\section{Modelo de la medida en DermaDose}
+\begin{table}[htbp]\centering\small
+\caption{Configuración usada para modelar el protocolo.}\label{tab:rfm_modelo}
+\begin{tabularx}{\textwidth}{p{30mm}Y}\toprule
+Elemento & Elección y origen\\\midrule
+Superficie & Plano de agua a la altura medida; la mesa y la colchoneta preceden a la cámara.\\
+$CF$ & 1: el $K_{a,r}$ ya está corregido.\\
+Transmisión $T$ & Ajuste genérico de DeLorenzo et al. \citep{delorenzo2018}, en la parametrización de SkinDose2D: $T=f_{kV,\mathrm{Cu}}\,f_A\,f_\theta$, con kVp, Cu, área del campo en la mesa y ángulo de cada rayo. Introducido como factores tabulados \codigo{table_normal} y \codigo{table_angular}, con una incertidumbre típica del 10\,\%.\\
+$k_{BS}\,k_f$, Canon & Benmakhlouf 2011, tabla 3, con 3,1 mm Al fijos más el Al del evento. El caso 6 (4,9 mm Al) se interpola entre las familias de 4,1 y 5,1 mm.\\
+$k_{BS}\,k_f$, Azurion & Tablas \codigo{derived_azurion_hvl}: 4,27 mm Al efectivos más el Al del evento.\\
+Distancias & Canon: foco--IRP 546 mm, de la tabla 1 del artículo, y foco--isocentro 696 mm, con el IRP 150 mm antes del isocentro; sus RDSR no las incluyen. Azurion: las del RDSR.\\
+Campo del Canon & Solo área colimada: cuadrado de igual área referido al detector, como en cualquier RDSR.\\
+Haces angulados & Media sobre la cara de la cámara, con un radio supuesto de 43,5 mm.\\\bottomrule
+\end{tabularx}
+\end{table}
+La dosis se evalúa en el centro del campo del plano, que se obtiene intersecando el eje del haz con él. Para descomponer las diferencias de SkinDose2D se tradujo su código público a Python (\codigo{dosemapevent.m}, \codigo{bsf_mu.m}, \codigo{TableTransmision.m} y \codigo{MesaVert.m}) \citep{skindose2d}. La traducción solo difiere en la interpolación de $k_{BS}$ y $k_f$, que es trilineal en lugar de \emph{natural}.
+
+\section{Resultados}
+\begin{figure}[htbp]\centering\input{figuras/rfm2024_diferencias}
+\caption{Diferencia con la dosis medida en cada caso. Banda gris: $\pm6{,}5$\,\% (68\,\%); líneas discontinuas: $\pm13$\,\% (95\,\%). Se rotulan los casos de DermaDose fuera de la banda. Datos: \codigo{datos/rfm2024_diferencias.dat}.}\label{fig:rfm2024}
+\end{figure}
+
+\begin{longtable}{rp{40mm}rrrr}
+\caption{Resultados por caso. $D_w$: dosis medida; diferencias en \%.}\label{tab:rfm_resultados}\\
+\toprule Caso & Verificación & $D_w$ (mGy) & DermaDose (mGy) & Dif. & SkinDose2D\\\midrule\endfirsthead
+\toprule Caso & Verificación & $D_w$ (mGy) & DermaDose (mGy) & Dif. & SkinDose2D\\\midrule\endhead
+\bottomrule\endfoot
+1 & Base Canon & 13,26 & 13,53 & $+2{,}0$ & $+0{,}3$\\
+2 & 0,3 mm Cu & 13,39 & 13,55 & $+1{,}2$ & $+0{,}1$\\
+3 & 0,5 mm Cu & 13,78 & 13,70 & $-0{,}6$ & $-0{,}6$\\
+4 & 60 kV & 12,09 & 12,14 & $+0{,}4$ & $-4{,}1$\\
+5 & 100 kV & 14,01 & 14,62 & $+4{,}3$ & $+3{,}5$\\
+6 & 60 kV, 1,8 mm Al & 11,69 & 12,08 & $+3{,}4$ & $+0{,}9$\\
+7 & 120 kV, 0,5 mm Cu & 17,17 & 18,20 & $+6{,}0$ & $+7{,}7$\\
+8 & $+4$ cm PMMA & 13,02 & 13,28 & $+2{,}0$ & $+0{,}6$\\
+9 & Campo $11\times11$ cm & 12,44 & 13,42 & $+7{,}9$ & $+6{,}9$\\
+10 & Campo $16{,}4\times22$ cm & 15,17 & 13,86 & $-8{,}7$ & $-8{,}4$\\
+11 & $-6$ cm de agua & 14,95 & 15,13 & $+1{,}2$ & $-0{,}3$\\
+12 & Base Philips & 11,52 & 12,16 & $+5{,}5$ & $+4{,}2$\\
+13 & (30°, 0°) & 10,15 & 10,53 & $+3{,}8$ & $-5{,}4$\\
+14 & (45°, 0°) & 10,33 & 10,64 & $+3{,}0$ & $+0{,}7$\\
+15 & ($-15$°, 0°) & 9,90 & 10,32 & $+4{,}3$ & $-5{,}1$\\
+16 & ($-15$°, 15°) & 10,00 & 10,41 & $+4{,}1$ & $-5{,}0$\\
+17 & ($-15$°, 30°) & 9,59 & 9,85 & $+2{,}7$ & $-5{,}1$\\
+18 & ($-30$°, 0°), 0,4 mm Cu & 10,22 & 10,31 & $+0{,}9$ & $-2{,}2$\\
+19 & ($-30$°, 0°), 0,1 mm Cu & 10,36 & 10,78 & $+4{,}1$ & $-2{,}5$\\
+20 & 66 kV & 10,44 & 10,46 & $+0{,}2$ & $-8{,}0$\\
+21 & 76 kV & 10,45 & 10,80 & $+3{,}4$ & $-3{,}3$\\
+22 & 86 kV & 14,29 & 15,15 & $+6{,}0$ & $+0{,}8$\\
+23 & 96 kV & 14,07 & 15,03 & $+6{,}9$ & $+0{,}9$\\
+24 & IRP + 11 cm, 66 kV & 7,92 & 7,93 & $+0{,}1$ & $-7{,}8$\\
+25 & IRP + 11 cm, 76 kV & 8,80 & 9,11 & $+3{,}5$ & $-3{,}4$\\
+26 & IRP + 11 cm, 85 kV & 10,66 & 11,30 & $+6{,}0$ & $+0{,}4$\\
+27 & IRP + 11 cm, 95 kV & 12,25 & 13,08 & $+6{,}7$ & $+1{,}2$\\
+\end{longtable}
+\fuente{RDSR y tabla 5 de \citet{ganan2024}; cálculo de esta edición. Valores completos en \codigo{datos/rfm2024_resultados.csv}.}
+
+Cada fila de la tabla siguiente cambia una sola hipótesis respecto de la configuración de referencia. Ninguna saca un caso de $\pm13$\,\%. La altura del plano es la que más cambia el número de casos fuera de $\pm6{,}5$\,\%.
+\begin{table}[htbp]\centering\small
+\caption{Sensibilidad a las hipótesis del modelo. Diferencias con la medida en \%.}\label{tab:rfm_variantes}
+\begin{tabularx}{\textwidth}{Yrrrrr}\toprule
+Variante & Media & DE & Máx. $|\mathrm{dif.}|$ & Fuera de $\pm6{,}5$ & Fuera de $\pm13$\\\midrule
+Referencia (tabla~\ref{tab:rfm_modelo}) & $+3{,}0$ & 3,3 & 8,7 & 4 & 0\\
+Área del Canon referida a 1000 mm & $+2{,}9$ & 3,4 & 10,3 & 3 & 0\\
+Altura según las lecturas de mesa & $+2{,}6$ & 3,2 & 8,7 & 2 & 0\\
+Altura según MesaVert (SkinDose2D) & $+3{,}1$ & 4,5 & 9,3 & 9 & 0\\
+Sin promedio sobre la cámara & $+3{,}0$ & 3,3 & 8,7 & 4 & 0\\
+Canon con 2,5 mm Al; Azurion con \codigo{derived_mrc200_nominal} & $+2{,}0$ & 3,6 & 10,9 & 2 & 0\\
+Oblicuidad de la mesa como longitud de camino & $+3{,}2$ & 3,3 & 8,7 & 4 & 0\\\midrule
+SkinDose2D, valores publicados & $-1{,}2$ & 4,2 & 8,4 & 5 & 0\\
+SkinDose2D, código público (MesaVert) & $+2{,}5$ & 4,4 & 8,6 & 7 & 0\\
+SkinDose2D, código público con el plano del protocolo & $+2{,}4$ & 3,3 & 8,6 & 2 & 0\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Diagnóstico de las discrepancias}
+Las diferencias que quedan tienen tres orígenes: la transmisión genérica de la mesa, los datos de los casos 9--10 y, solo en SkinDose2D, la fórmula de altura del plano. La geometría, la filtración y la referencia del área aportan menos de un 2\,\% cada una.
+
+\subsection{Transmisión de mesa: sesgo y dependencia con el kVp}
+El sesgo medio es de $+1{,}7$\,\% en el Canon y de $+3{,}8$\,\% en el Azurion. En este último pasa de 0 a $+7$\,\% entre 66 y 96 kV, tanto a la altura del IRP como a IRP + 11 cm. La transmisión implícita en cada medida se obtiene como
+\begin{equation}
+T_{\mathrm{impl}}=\frac{D_w}{K_{a,r}\,(d_{\mathrm{IRP}}/d)^2\,k_{BS}\,k_f}.
+\end{equation}
+Según el modelo, debería crecer con el kVp, pero en las medidas se mantiene o baja.
+\begin{table}[htbp]\centering\small
+\caption{Transmisión de mesa y colchoneta: ajuste de DeLorenzo frente a la transmisión implícita en las medidas.}\label{tab:rfm_transmision}
+\begin{tabular}{rlrrr}\toprule
+Caso & Equipo & kVp & $T$ de DeLorenzo & $T_{\mathrm{impl}}$\\\midrule
+4 & Canon & 60 & 0,817 & 0,814\\
+1 & Canon & 80 & 0,837 & 0,820\\
+5 & Canon & 100 & 0,852 & 0,817\\
+7 & Canon & 120 (0,5 mm Cu) & 0,887 & 0,837\\
+20 & Azurion & 66 & 0,831 & 0,829\\
+21 & Azurion & 76 & 0,841 & 0,813\\
+22 & Azurion & 86 & 0,845 & 0,797\\
+23 & Azurion & 96 & 0,857 & 0,802\\\bottomrule
+\end{tabular}
+\end{table}
+Una mesa transmite más a mayor kVp, de modo que la tendencia plana de las medidas admite dos explicaciones compatibles. La primera es la diferencia entre esta mesa concreta y el ajuste genérico, que el artículo estima en un 10\,\%. La segunda es la respuesta energética de la cámara ($\pm5$\,\%), la mayor contribución de su presupuesto de incertidumbre. Con estos datos no se pueden separar; una medida directa de la transmisión de la mesa de cada sala lo resolvería. El sesgo es positivo: el modelo sobrestima, del lado conservador.
+
+\subsection{Casos 9 y 10: tamaño de campo del Canon con el detector a 910 mm}
+Respecto del caso 1, la dosis medida por unidad de $K_{a,r}$ baja un 11\,\% con el campo de $11\times11$ cm y sube un 18\,\% con el de $16{,}4\times22$ cm. El modelo predice $-6$\,\% y $+5$\,\% con el área referida al detector, y $-7$\,\% y $+3{,}5$\,\% con el área referida a 1000 mm. SkinDose2D presenta la misma discrepancia, con el mismo signo y una magnitud parecida.
+
+Los datos tampoco permiten decidir el plano de referencia del área. El cociente KAP/$K_{a,r}$ del RDSR corresponde al área en el detector (145 y 451 cm$^2$ en el IRP). La tabla 2 del artículo corresponde a la referencia de 1000 mm (121 y 361 cm$^2$). Ninguna de las dos explica una dependencia con el campo tan fuerte. Lo más probable es que el $K_{a,r}$ con el detector a 910 mm no tenga la misma corrección de calibración que con 1000 mm, o que la medida tenga un error. Conviene repetir ambos casos.
+
+\subsection{Hallazgos sobre SkinDose2D}
+\begin{itemize}
+\item \textbf{Altura del plano.} SkinDose2D sitúa el plano en $\text{mesa}+80-\text{HeightOfSystem}$, un campo privado de Philips. Este campo vale 1096 mm en la sesión de los casos 12--19 y 1072 mm en la de los casos 20--27, mientras que la lectura de mesa en el IRP solo cambia 5 mm. Su plano queda 13 mm más cerca del tubo en los casos 12--19, 16 mm más lejos en los casos 20--23 y a $+127$ mm en lugar de $+110$ mm en los casos 24--27. Eso explica el $+4$\,\% del caso 12 y el $-8$\,\% de los casos 20 y 24. Con el plano a la altura del protocolo, su modelo coincide con DermaDose dentro de $\pm2$\,\% en todos los casos salvo el 6 ($-3{,}7$\,\%), por el aluminio.
+\item \textbf{Aluminio añadido.} Solo usa el Cu: el caso 6 se calcula con los factores de un haz sin filtración añadida.
+\item \textbf{Término angular de mesa.} Salta de 0,71 a 1 a partir de 80°.
+\item \textbf{Casos angulados.} Su código público, con su propia geometría, da entre un 7 y un 13\,\% más que los valores publicados en los casos 13--19. En los casos sin angulación la diferencia es igual o inferior al 4\,\%. La versión o la evaluación usadas en el artículo para esos casos parecen distintas de las públicas.
+\end{itemize}
+
+\subsection{Hipótesis que no explican las diferencias}
+Promediar sobre la cara de la cámara cambia el resultado como máximo un 0,3\,\%. Modelar la oblicuidad de la mesa como longitud de camino, $T(\theta)=T_0^{1/\cos\theta}$, en lugar del término de DeLorenzo, lo aumenta hasta un 2,1\,\% a 45°. Los casos angulados 13--17 quedan entre 1,2 y 2,8 puntos por debajo del caso base del Azurion, dentro de la incertidumbre de la medida. El espesor del maniquí (casos 8 y 11) cambia la dosis medida por unidad de $K_{a,r}$ menos de un 1\,\%; el modelo, que usa factores de un maniquí de 15 cm, da en ambos casos la misma diferencia que en el caso base, con un margen de 1 punto. Los desplazamientos de mesa de los casos angulados fijan además los signos de las lecturas de mesa del Azurion (sección~\ref{sec:lecturas_azurion}).
+
+\section{Cambios derivados en DermaDose}
+El estudio motivó dos cambios en la versión 0.8.0, ninguno de los cuales ajusta el modelo a las medidas:
+\begin{itemize}
+\item \codigo{surface_factors.aluminium_interpolation = linear_between_families}: interpolación lineal entre familias de Al adyacentes, sin extrapolar y registrada en la auditoría. Hace posible el caso 6, cuyo Al total (4,9 mm) no está tabulado.
+\item Perfil de mesa del Azurion: la columna lateral de $S$ pasa de desconocida a $+1$ (cabecera), con los signos y ganancias de la tabla~\ref{tab:lecturas_azurion}.
+\end{itemize}
+De forma deliberada no se ajustó la transmisión de mesa a estas medidas: un ajuste invalidaría la verificación.
+
+\section{Alcance y límites}
+\begin{itemize}
+\item \textbf{Hipótesis propias.} El radio efectivo de la cámara (43,5 mm) no figura en el artículo; su efecto es como máximo del 0,3\,\%. La filtración fija del Canon no está caracterizada y se supusieron 3,1 mm Al: con 2,5 mm, la media del Canon pasa de $+1{,}7$\,\% a $+0{,}1$\,\%.
+\item \textbf{Alcance.} Se compara una dosis puntual en el centro del campo de un maniquí plano, en dos salas y sin proyecciones laterales. No se verifica la distribución, el registro del TC ni el trazado sobre una malla anatómica.
+\item \textbf{Siguiente paso.} Medir la transmisión de la mesa y la colchoneta de Valdecilla con la hoja «Transmisión mesa y colchoneta», ya preparada para fluoroscopia y cine a 0°, 30° y 45°, e introducirla como factor tabulado. Es la mayor fuente de incertidumbre del modelo y la causa más probable del sesgo residual.
+\end{itemize}
+\FloatBarrier

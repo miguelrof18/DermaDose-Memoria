@@ -1,0 +1,42 @@
+% Cadena C -> T -> I en un corte sagital esquemático (sin escala).
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm]
+% Haz: foco bajo la mesa, detector arriba (solo orientación).
+\draw[azul!25,line width=.6pt](-5.5,-2.0)--(-6.5,4.0);
+\draw[azul!25,line width=.6pt](-5.5,-2.0)--(-4.5,4.0);
+\node[draw=azul,fill=white,minimum width=2.2cm,minimum height=.4cm,font=\footnotesize]at(-5.5,4.2){detector};
+\node[punto,label={[font=\footnotesize]right:foco}]at(-5.5,-2.0){};
+% Tablero: cabecera a la derecha; O_T en el borde de cabecera, cara superior.
+\fill[gray!25](-11.5,-.35)rectangle(0,0);
+\draw[azul!60](-11.5,-.35)rectangle(0,0);
+\node[nota,anchor=east]at(-11.6,-.17){Tablero};
+% Colchoneta y paciente (supino, cabeza primero).
+\fill[turquesa!12](-11,0)rectangle(-.4,.45);
+\node[nota,anchor=west]at(-11,.22){Colchoneta};
+\draw[azul,fill=gris,fill opacity=.85,rounded corners=9pt](-10.6,.45)--(-10.6,1.55)--(-3.2,1.75)--(-2.4,2.05)--(-.9,2.05)--(-.7,1.2)--(-.9,.45)--cycle;
+\node[nota]at(-9.0,1.0){Paciente (malla en C)};
+% Marco T en O_T.
+\coordinate(OT)at(0,0);
+\node[punto,label={[font=\small\bfseries,text=azul]above right:$O_T$}]at(OT){};
+\draw[rayo](OT)--++(1.3,0)node[right]{$z_T$ cabecera};
+\draw[rayo](OT)--++(0,-1.2)node[below]{$y_T$ abajo};
+\draw[azul,thick](0.55,-.6)circle(.13);\fill[azul](0.55,-.6)circle(.035);
+\node[nota,anchor=west]at(.72,-.6){$x_T$ izquierda (hacia el lector)};
+% Anclaje a: apoyo posterior de la línea media en el plano de hombros.
+\coordinate(A)at(-3.6,.45);
+\node[punto,fill=ocre,label={[font=\small,text=ocre]below right:$a$}]at(A){};
+\draw[gristexto,densely dotted](-3.6,.45)--(-3.6,-1.05);
+\draw[gristexto,densely dotted](0,-.4)--(0,-1.05);
+\draw[cota](-3.6,-.95)--(0,-.95)node[midway,below,font=\footnotesize]{$d$};
+\draw[cota](-4.0,0)--(-4.0,.45)node[midway,left,font=\footnotesize]{$e$};
+% Punto diana e isocentro en el evento de referencia.
+\coordinate(I)at(-5.5,1.15);
+\node[punto,fill=turquesa,label={[font=\small\bfseries,text=turquesa]below:$O_I$}]at(I){};
+\node[nota,anchor=south](diana)at(-8.2,2.25){punto diana = isocentro};
+\draw[gristexto,thin](diana.south east)--(I);
+% Vector t_k de O_I a O_T.
+\draw[retorno](I)--(OT)node[pos=.55,above,font=\small,text=turquesa]{$\vect t_k$};
+% Marcos C e I.
+\node[panel,text width=3.6cm,anchor=north west](C)at(-11.6,5.0){\textbf{C · TC (LPS, mm)}\\Malla de DermaDose Surface; RAS $\to$ LPS.};
+\draw[flujo]($(C.south)+(-1.1,0)$)to[bend right=10]node[pos=.45,left,font=\footnotesize]{$M_{T\leftarrow C}$}(-10.3,1.62);
+\node[proceso,text width=4.0cm,anchor=north east]at(3.6,5.0){\textbf{I · isocentro}\\Ejes paralelos a $T$ con el tablero nivelado y sin giro: $R_{I\leftarrow T}=\mathrm{Id}$.};
+\end{tikzpicture}

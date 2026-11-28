@@ -85,19 +85,21 @@ Al de la familia (mm) & Cu añadido (mm)\\\midrule
 \num{4.1} & 0; \num{0.1}; \num{0.2}\\
 \num{5.1} & 0\\\bottomrule
 \end{tabular}
-\fuente{CSV clínico del proyecto, contrastado con tabla 3 del informe. Un intervalo permite interpolación únicamente dentro de la familia elegida.}
+\fuente{CSV clínico del proyecto, contrastado con tabla 3 del informe. Un intervalo de Cu permite interpolación dentro de la familia elegida.}
 \end{table}
 La familia de \num{4.1} mm Al no permite \num{0.4} mm Cu, aunque exista una fila con mayor Cu en otra familia. No se debe trasladar la consulta a otra fila de aluminio sin justificar el espectro. Tampoco es correcto reemplazar Cu por un espesor de Al equivalente fijo para todas las energías.
+
+Desde la versión 0.8.0, un Al total situado entre dos familias tabuladas puede interpolarse linealmente si la configuración lo declara (\codigo{aluminium_interpolation = linear_between_families}). Se evalúan las dos familias adyacentes con el mismo kVp, Cu y lado, y se combinan $k_{BS}$ y $k_f$ con pesos proporcionales a la distancia en Al; la auditoría registra las familias y los pesos. Es una interpolación en un eje físico, el espesor total del mismo material, no una equivalencia entre materiales. No se extrapola fuera de la primera y la última familia, y ambas familias deben cubrir el Cu del evento: con la tabla clínica original, 4,5 mm Al y 0,4 mm Cu siguen fuera de dominio porque la familia de 4,1 mm no llega a ese Cu. La opción está desactivada por defecto. Con ella, el caso de 60 kV con 1,8 mm Al añadido del conjunto RFM 2024 (3,1 + 1,8 = 4,9 mm Al) se calcula entre las familias de 4,1 y 5,1 mm, con pesos 0,2 y 0,8.
 
 
 
 \begin{figure}[htbp]\centering\input{figuras/dominio}
-\caption{Dominio de Cu dentro de familias discretas de Al del dataset clínico original. Círculos: nodos publicados; segmentos: interpolación admitida en Cu con el resto de ejes compatibles. No se interpola entre familias de Al.}\label{fig:dominio}\end{figure}
+\caption{Dominio de Cu dentro de familias discretas de Al del dataset clínico original. Círculos: nodos publicados; segmentos: interpolación admitida en Cu con el resto de ejes compatibles. Por defecto no se interpola entre familias de Al; la interpolación opcional exige que ambas familias cubran el Cu.}\label{fig:dominio}\end{figure}
 
 \section{Interpolación y conservación de procedencia}
 Las tablas completas se interpolan de forma multilineal y se rechazan consultas exteriores. En un eje, $F(x)=(1-\lambda)F_0+\lambda F_1$, con $\lambda=(x-x_0)/(x_1-x_0)$. En varios ejes se combinan los pesos de las esquinas. Un nodo exacto conserva el valor original.
 
-El proveedor clínico interpola $B$ y $f$ por separado en kVp, Cu y lado; no interpola entre familias de Al. La base monoenergética interpola energía y lado dentro de sus límites. La generación de $C(E,s)$ introduce una decisión específica: primero calcula el producto en los nodos impresos y luego interpola ese producto. Multiplicar dos interpolantes sería un procedimiento distinto entre nodos.
+El proveedor clínico interpola $B$ y $f$ por separado en kVp, Cu y lado; entre familias de Al solo interpola si se declara la opción descrita en la sección anterior. La base monoenergética interpola energía y lado dentro de sus límites. La generación de $C(E,s)$ introduce una decisión específica: primero calcula el producto en los nodos impresos y luego interpola ese producto. Multiplicar dos interpolantes sería un procedimiento distinto entre nodos.
 
 Se comprueban número de filas, ausencia de duplicados, positividad, finitud, malla cartesiana completa y SHA-256. El informe de consulta conserva filas fuente y estado de interpolación. Las cifras anómalas o advertencias del origen se propagan como metadatos; no se corrigen silenciosamente para embellecer la tabla. En concreto, la transcripción conserva valores impresos del descriptor $h$ mayores que uno en 24 calidades de la familia Al de 3,1 mm y kVp de 120--150. Se marcan como observación de fuente y ese descriptor no se utiliza en la interpolación dosimétrica. No se reinterpretan como nuevas medidas de HVL ni se usan para ajustar el espectro.
 

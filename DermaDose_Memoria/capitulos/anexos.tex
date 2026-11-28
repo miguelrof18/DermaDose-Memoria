@@ -36,6 +36,14 @@ $w_i$ & Peso de kerma espectral no normalizado. & Proporcional a kerma.\\
 $H_1,H_2$ & Primera y segunda capa hemirreductora adicional. & mm Al.\\
 $h$ & Coeficiente de homogeneidad $H_1/H_2$. & Adimensional.\\
 PSD & Máximo de dosis acumulada según soporte declarado. & Gy.\\
+C, T, I (subíndices) & Marcos de TC (LPS), tablero e isocentro; no confundir con $C$ y $T$ factores. & ---\\
+$R_{T\leftarrow C}$, $\vect t_{T\leftarrow C}$ & Rotación y traslación del TC al tablero. & ---; mm.\\
+$\vect a_C$, $\vect a_T$ & Anclaje en el TC y en el tablero. & mm.\\
+$e$, $d$ & Espesor de colchoneta bajo carga; distancia cabecera--anclaje. & mm.\\
+$\vect m_k$ & Lecturas longitudinal, lateral y altura del evento $k$. & mm.\\
+$S$ & Desplazamiento en I por mm de cada lectura (por columnas). & mm/mm.\\
+$\vect t_0$, $\vect m_0$ & Origen del tablero en I y lecturas de referencia. & mm.\\
+$T_{\mathrm{impl}}$ & Transmisión implícita en una medida. & Adimensional.\\
 \end{longtable}
 \section{Conversiones que requieren control}
 Se mantienen $1$ cm $=10$ mm, $1$ cm$^2=100$ mm$^2$, $1$ Gy $=1000$ mGy y $1$ Gy cm$^2=10^{-4}$ Gy m$^2$. La multiplicación por energía en keV es coherente para pesos relativos si toda la integral utiliza esa escala. Para obtener kerma absoluto desde fluencia sería necesaria la conversión a joule y la convención de masa; esa operación no se utiliza para normalizar el mapa desde SpekPy.
@@ -43,51 +51,73 @@ Se mantienen $1$ cm $=10$ mm, $1$ cm$^2=100$ mm$^2$, $1$ Gy $=1000$ mGy y $1$ Gy
 El símbolo kVp expresa tensión de pico, no una energía media de los fotones. Una HVL no es un espesor de Al físicamente presente en el equipo y un espesor equivalente de atenuación a una calidad no es una sustitución universal de un material por otro.
 
 \chapter{Configuración y ejecución reproducible}
-\section{Organización de carpetas}
-La configuración espectral del desarrollo está en \codigo{config/equipo_philips_azurion_espectral_investigacion.json}. Desde esa carpeta, sus rutas relativas apuntan a \codigo{../skindose_verifier/data/derived_azurion_spekpy} y al STL bajo \codigo{../skindose_verifier/data/}. El dataset contiene CSV y metadatos, mientras el informe de paciente permanece fuera de esos recursos.
+\section{Organización de un caso}
+Un caso es una carpeta con un único RDSR del Azurion, una copia del perfil de equipo (por ejemplo \codigo{examples/ejemplo/equipo_azurion.json}), el STL de la superficie y su JSON homónimo de DermaDose Surface. Opcionalmente puede incluir el perfil de la mesa (\codigo{mesa_azurion_hemodinamica_1.json}) y el registro del TC (\codigo{registro_tc.json}). El perfil de referencia del repositorio es \codigo{config/azurion_benmakhlouf_spekpy.json}; sus rutas relativas apuntan a \codigo{../skindose_verifier/data/derived_azurion_hvl}.
 
-Si el JSON se copia a \codigo{ejemplos rdsr/ejemplo07}, deben ajustarse las rutas respecto a esa ubicación. Con el paquete en una carpeta hermana denominada \codigo{DermaDose}, la ruta del dataset pasa a ser \codigo{../../DermaDose/skindose_verifier/data/derived_azurion_spekpy}. El nombre exacto debe verificarse en la instalación.
+No se debe colocar \codigo{metadata.json} del dataset como si fuera un perfil de equipo. Las opciones \codigo{--config}, \codigo{--rdsr} y \codigo{--mesh} hacen inequívoca la elección cuando la carpeta contiene más de un candidato.
 
-El lanzador histórico puede seleccionar el primer JSON de la carpeta. No se debe colocar \codigo{metadata.json} del dataset como si fuera un perfil de equipo, ni confiar en un orden accidental entre configuraciones. Una ejecución explícita con \codigo{--config} hace inequívoca la elección.
+\section{Lanzador de casos}
+Desde la raíz del repositorio, en Windows:
+\begin{lstlisting}
+.\.venv\Scripts\python.exe -m skindose_verifier.example_runner "C:\casos\ejemplo"
+\end{lstlisting}
+\codigo{EJECUTAR_EJEMPLO.bat} crea el entorno, instala el paquete y llama a esta orden. Opciones relacionadas con la colocación:
+\begin{itemize}
+\item \codigo{--prepare-only}: comprueba entradas y colocación sin calcular.
+\item \codigo{--espesor-colchoneta-mm}, \codigo{--distancia-hombros-mm}: valores de $e$ y $d$ en lugar de los del perfil de la mesa.
+\item \codigo{--evento-referencia first|max_kerma|N}: evento que define $\vect m_0$ si se estima la referencia de sala.
+\item \codigo{--permitir-estimaciones}: admite eslabones estimados aunque el perfil no lo declare.
+\item \codigo{--mesa}, \codigo{--registro-tc}: perfil de mesa y registro del TC fuera de la carpeta del caso.
+\end{itemize}
+Los resultados se escriben en la subcarpeta \codigo{resultados}.
 
-\section{Fragmento del proveedor superficial}
-El bloque siguiente es parte de un JSON completo. No puede ejecutarse como perfil autónomo: faltan versión, geometría, paciente y factores de equipo.
+\section{Bloque del proveedor superficial}
+El bloque siguiente es parte del perfil vigente. No puede ejecutarse como perfil autónomo: faltan versión, geometría, paciente y factores de equipo.
 \begin{lstlisting}
 "surface_factors": {
   "provider": "tabulated_water",
-  "dataset_directory": "../skindose_verifier/data/derived_azurion_spekpy",
-  "inherent_al_mm": 3.1,
+  "dataset_directory": "../skindose_verifier/data/derived_azurion_hvl",
+  "inherent_al_mm": 4.270081,
   "target": "W",
+  "expected_anode_angle_deg": 11,
   "aluminium_policy": "fixed_plus_event",
   "field_shape_policy": "equal_area",
   "out_of_domain": "error",
   "incident_kerma_basis": "free_in_air_without_backscatter",
   "quality_basis": "event_kvp_filtration_proxy_at_surface",
-  "provenance": "Research spectrum assumptions; not measured HVL",
+  "provenance": "HVL fit to five unfiltered Azurion measurements at 11 degrees...",
   "allow_water_phantom_approximation": true
 }
 \end{lstlisting}
-La clave Al describe aquí la hipótesis fija. No se cambia a 4,1 mm para eventos que ya declaran 1 mm añadido, porque la política lo sumaría de nuevo. El perfil de equipo y el dataset deben mantenerse coherentes.
+La clave Al describe aquí el Al fijo efectivo. No se cambia a 5,27 mm para eventos que ya declaran 1 mm añadido, porque la política lo sumaría de nuevo. El perfil de equipo y el dataset deben mantenerse coherentes; el cargador comprueba el ángulo de ánodo y el Al de \codigo{tube_characterization}.
 
-\section{Inspección sin malla y cálculo}
+\section{Inspección sin malla, cálculo y calibración de mesa}
 Desde la raíz del paquete, esta llamada permite estudiar recuentos y filtración sin calcular dosis:
 \begin{lstlisting}
-python -m skindose_verifier.azurion RUTA_RDSR.dcm --fixed-al-mm 3.1
+python -m skindose_verifier.azurion RUTA_RDSR.dcm --fixed-al-mm 4.270081
 \end{lstlisting}
 El argumento de Al es una hipótesis explícita de inspección y no modifica el DICOM. El resultado no indica que el procedimiento esté físicamente validado.
 
-Consultar las filas distribuidas no requiere SpekPy; regenerarlas sí. El cálculo normal requiere dependencias del paquete, STL accesible y transformaciones válidas:
+El cálculo directo, sin el lanzador, requiere un perfil completo con la malla y su colocación ya resueltas:
 \begin{lstlisting}
 python -m skindose_verifier run RUTA_RDSR.dcm \
-  --config config/equipo_philips_azurion_espectral_investigacion.json \
+  --config configuracion_efectiva.json \
   --out resultados_espectrales --stage skin_dose
 \end{lstlisting}
-La barra de continuación pertenece a una terminal tipo Unix. En PowerShell puede escribirse todo en una línea y utilizar \codigo{.venv\Scripts\python.exe}. El comando no garantiza éxito si persisten geometría inválida o consultas fuera de dominio.
+La barra de continuación pertenece a una terminal tipo Unix; en PowerShell puede escribirse todo en una línea. \codigo{--quiet} omite el progreso por evento. El comando no garantiza éxito si persisten geometría inválida o consultas fuera de dominio.
+
+La matriz de movimiento de la mesa se obtiene de una serie con movimientos de un solo eje:
+\begin{lstlisting}
+python -m skindose_verifier.table_calibration serie.dcm \
+  --perfil config/mesa_azurion_hemodinamica_1.json \
+  --movimiento 4:izquierda:100 --movimiento 5:arriba \
+  --movimiento 6:cabecera:150 --out mesa_medida.json
+\end{lstlisting}
 
 \section{Regeneración con procedencia propia}
-Una regeneración debe elegir una carpeta nueva. Los parámetros siguientes reproducen las hipótesis de investigación, no una caracterización:
+Consultar las filas distribuidas no requiere SpekPy; regenerarlas sí. Una regeneración debe elegir una carpeta nueva. Los parámetros siguientes reproducen la tabla histórica de investigación, no una caracterización:
 \begin{lstlisting}
-python -m pip install -r requirements-spectral.txt
+python -m pip install -e ".[spectral]"
 python -m skindose_verifier.spectral benchmark \
   --anode-angle 12 --out comparacion_nueva.json
 python -m skindose_verifier.spectral build \
@@ -117,7 +147,10 @@ Fuera de dominio. & Consulta exterior a la tabla elegida. & Generar datos compat
 Distancia no positiva. & Geometría insuficiente del evento. & Resolver origen; toda sustitución requiere hipótesis registrada.\\
 Simplificación no admisible. & Reducción rompe controles de superficie. & Conservar alternativa válida y registrar caras reales.\\
 Triángulos fragmentados. & Posible sombreado por caras; pueden coexistir diferencias de dosis. & Regenerar visor y contrastar datos numéricos.\\
-Ejecución prolongada. & Preparación, trazado, métricas o escritura costosos. & Medir fase, memoria y progreso antes de diagnosticar bloqueo.\\
+Ejecución prolongada. & Preparación, trazado, métricas o escritura costosos. & Consultar el progreso por evento y los tiempos por fase antes de diagnosticar bloqueo.\\
+Ningún rayo puede incidir en la superficie. & Campos fuera de la malla colocada. & Revisar la referencia de sala y \codigo{diagnostico_geometria.json}.\\
+Lectura de mesa sin caracterizar que cambia. & Columna nula de $S$ con movimiento de esa lectura. & Medir la columna con \codigo{table_calibration}; no suponer un sentido.\\
+Al total no tabulado. & Al fijo más añadido fuera de las familias. & Declarar \codigo{aluminium_interpolation} si queda entre dos familias; no extrapolar.\\
 \end{longtable}
 
 \chapter{Reproducción de los estudios de esta edición}
@@ -150,8 +183,11 @@ Las tablas de esta memoria proceden de sus CSV y JSON. El redondeo mostrado es d
 \codigo{verificacion/inspeccion_azurion_agregada.json} & Recuentos y carencias geométricas, sin identificadores de eventos.\\
 \codigo{verificacion/cobertura_espectral_agregada.json} & 101 consultas a lado de referencia 10 cm.\\
 \codigo{verificacion/inventario_fuentes.json} & Tamaño y SHA-256 de archivos locales revisados.\\
+\codigo{datos/rfm2024_resultados.csv} & Verificación RFM 2024: dosis medida, intervalo, DermaDose y SkinDose2D por caso.\\
+\codigo{datos/rfm2024_diferencias.dat} & Diferencias por caso para la figura~\ref{fig:rfm2024}.\\
+\codigo{datos/hvl_radimetrics.dat} & HVL1 medida en la sala y calculada con 4,27 mm Al.\\
 \end{longtable}
-La inspección del RDSR se distribuye como resultado agregado, pero no se incluye el DICOM. Un tercero sin la entrada no puede repetir ese inventario exacto, aunque sí revisar la política de lectura. Esta restricción se comunica expresamente.
+Los RDSR del conjunto RFM 2024 son material suplementario del artículo de Gañán Mora et al. y tampoco se incluyen; la tabla~\ref{tab:rfm_modelo} describe la configuración con la que se repite el cálculo. La inspección del RDSR se distribuye como resultado agregado, pero no se incluye el DICOM. Un tercero sin la entrada no puede repetir ese inventario exacto, aunque sí revisar la política de lectura. Esta restricción se comunica expresamente.
 
 \section{Compilación LaTeX}
 El archivo principal es \codigo{memoria.tex}. Se usa pdfLaTeX, BibTeX, TikZ y PGFPlots. El procedimiento recomendado es \codigo{latexmk -pdf memoria.tex}, disponible en TeX Live o MiKTeX. En Overleaf se puede cargar el ZIP y seleccionar ese archivo, manteniendo rutas relativas.
@@ -170,7 +206,7 @@ Las dos memorias internas proporcionan el antecedente y sus resultados históric
 01 & Omar et al., 2016. & Reconstrucción y datos RDSR. & Su cálculo de órganos no está implementado aquí.\\
 02 & Takata et al., 2018. & Transporte GPU sobre TC. & No se transfieren tiempos o precisión.\\
 03 & Grupo de trabajo de dosimetría en RI. & Objetivos profesionales. & Sin fecha identificada; no norma técnica.\\
-04 & Gañán Mora et al., 2024. & Validación con RDSR y medidas. & No se han ejecutado sus irradiaciones en DermaDose.\\
+04 & Gañán Mora et al., 2024. & Validación con RDSR y medidas; sus 27 irradiaciones se calculan en el capítulo~\ref{chap:rfm2024}. & Medidas de otras instalaciones; no caracterizan la sala.\\
 05 & Malchair et al., 2020. & Diversidad de soluciones y validación. & No se replica su búsqueda sistemática.\\
 06 & Johnson et al., 2011. & Correspondencia paciente--fantoma. & No valida el registro XCAT local.\\
 07 & Fernández Bosman, 2023. & PyMCGPU-IR y transporte. & Revisión dirigida, sin auditoría del código.\\
@@ -189,6 +225,8 @@ Las dos memorias internas proporcionan el antecedente y sus resultados históric
 \end{longtable}
 La fuente 16 es una captura parcial de un visor, no el artículo completo de catorce páginas. Se inspeccionó visualmente y se recuperó su identificación y resumen primario en PubMed; el uso se limita al método descrito en ese resumen. El texto de la fuente 12 distingue la codificación temporal de RDSR tradicional y Enhanced; esa distinción no implica que el lector actual soporte Enhanced RDSR. Su edición no se identifica en la copia, por lo que las afirmaciones normativas se vinculan al estándar oficial.
 
+La edición de noviembre añade el código público de SkinDose2D \citep{skindose2d} y sus RDSR de verificación. El ajuste de transmisión de mesa de DeLorenzo et al. \citep{delorenzo2018} se ha usado en la parametrización que implementa SkinDose2D; no se ha revisado el artículo original.
+
 \section{Contraste oficial adicional}
 Se consultaron las instrucciones Azurion Release 1.2, sección 16.21.5, y ClarityIQ, nota 41. Se mantuvo la diferencia entre familia de equipo e instalación. Se verificaron publicaciones primarias de SpekPy, definiciones NIST y estructura del evento DICOM. La fecha de consulta no se utiliza como año editorial.
 
@@ -202,12 +240,12 @@ La HVL1 es calculada. La presencia de una fila en este anexo no significa que se
 
 \chapter{Criterios de coherencia para futuras revisiones}
 \section{Afirmaciones sustentadas}
-El código distingue filtro no insertado de dato ausente en las condiciones implementadas, genera espectros con parámetros registrados y calcula una corrección combinada desde datos monoenergéticos. El dataset conserva medio, dominio y procedencia. Las pruebas y estudios incluidos permiten revisar esas afirmaciones.
+El código distingue filtro no insertado de dato ausente en las condiciones implementadas, genera espectros con parámetros registrados y calcula una corrección combinada desde datos monoenergéticos. El dataset conserva medio, dominio y procedencia. Las pruebas y estudios incluidos permiten revisar esas afirmaciones. Con medidas independientes de un maniquí de agua plano, el programa reproduce la dependencia con la calidad, el campo, la angulación y la distancia dentro de la tolerancia del 13\,\%.
 
-La cobertura de los 101 eventos se ha comprobado respecto a calidad a un campo de referencia de 10 cm, con Al fijo de 3,1 mm. Esa condición no puede omitirse ni traducirse a éxito de un mapa completo. Geometría inválida y registro siguen siendo problemas separados.
+La cobertura de los 101 eventos se comprobó, en la edición de octubre, respecto a calidad a un campo de referencia de 10 cm y con Al fijo de 3,1 mm; no se ha repetido con el perfil vigente. Esa condición no puede omitirse ni traducirse a éxito de un mapa completo. Geometría inválida y registro siguen siendo problemas separados.
 
 \section{Afirmaciones que necesitan nueva evidencia}
-La filtración fija y el ángulo de ánodo no se han determinado experimentalmente para esta instalación. Existen observaciones instrumentales de HVL utilizadas en un ajuste condicionado, pero falta una caracterización espectral independiente y completa. No se cubre toda la familia Azurion ni se conoce la precisión clínica del conjunto. La reducción no garantiza siempre exactamente 150\,000 caras y su validez topológica no demuestra fidelidad anatómica.
+El ángulo de ánodo es documental ($11^\circ$) y no se ha medido. La filtración fija es un Al efectivo ajustado a una de dos series de HVL sin filtro que discrepan entre sí un 3--5\,\%; falta una caracterización espectral independiente y completa. La transmisión de la mesa, la calibración del indicador y la referencia de sala no se han medido. No se cubre toda la familia Azurion ni se conoce la precisión clínica del conjunto. La reducción no garantiza siempre exactamente 150\,000 caras y su validez topológica no demuestra fidelidad anatómica.
 
 Una próxima revisión debe sustituir hipótesis por medidas y actualizar perfil y dataset de forma coordinada. Las cifras históricas solo se reemplazarán por nuevas ejecuciones cuando se conserve su protocolo. Los cambios de entorno pueden modificar tiempos sin cambiar física.
 
@@ -221,7 +259,7 @@ La incertidumbre se declarará completa o parcial según sus componentes reales.
 \section{Función y relación con las otras entradas}
 El JSON es el perfil versionado que completa el RDSR: identifica el sistema de adquisición que se modela, declara geometría y convenciones de coordenadas, selecciona la representación de la superficie y aporta factores o tablas de respuesta. No contiene la secuencia de imágenes de TC ni sustituye el archivo STL/OBJ/PLY de la piel. El RDSR aporta por evento dosis e información de irradiación; la malla aporta la forma superficial; el JSON aporta la interpretación geométrica y los parámetros del modelo. Las rutas relativas se resuelven desde la carpeta del JSON.
 
-La tabla resume el contrato de configuración implementado en la copia revisada. Las claves marcadas como obligatorias son requisitos del cargador o de la etapa concreta; las opcionales solo son necesarias cuando se activa la función correspondiente. Un valor presente en el ejemplo Azurion de esta memoria no debe copiarse automáticamente: varios valores son hipótesis de investigación sin caracterización de una instalación.
+La tabla resume el contrato de configuración implementado en la copia revisada. Las claves marcadas como obligatorias son requisitos del cargador o de la etapa concreta; las opcionales solo son necesarias cuando se activa la función correspondiente. Las claves desconocidas generan avisos en \codigo{configuration\_warnings}; los nombres que empiezan por un guion bajo se tratan como comentarios. Un valor presente en el ejemplo Azurion de esta memoria no debe copiarse automáticamente: varios valores son hipótesis de investigación sin caracterización de una instalación.
 
 \section{Campos de primer nivel}
 \begin{longtable}{p{37mm}p{22mm}p{78mm}}
@@ -247,6 +285,8 @@ La tabla resume el contrato de configuración implementado en la copia revisada.
 \codigo{validation_status} & Sugerido & Etiqueta documental, por ejemplo hipótesis de investigación o caracterización medida. No valida por sí sola la configuración.\\
 \codigo{azurion_profile} & Opcional & Metadatos y políticas de investigación específicos de Azurion. Las banderas registran si filtración, geometría o calibración están caracterizadas; no aportan esas mediciones por sí mismas.\\
 \codigo{phantom} & Opcional & Alias de fantoma \codigo{XCAT50}, \codigo{ICRP\_AM} o \codigo{ICRP\_AF}. Para ICRP se necesita una malla. El modelo efectivo de superficie se expresa en \codigo{patient}.\\
+\codigo{tube\_characterization} & Opcional & Identidad del tubo, ángulo de ánodo, Al fijo efectivo y su base (\codigo{filtration\_basis}). El cargador comprueba su coherencia con la tabla espectral seleccionada.\\
+\codigo{max\_neighbourhood\_faces} & Opcional & Número máximo de caras con el que se calcula la media local de 1 cm$^2$ (por defecto \num{200000}; 0 sin límite). Por encima, el resultado declara la omisión.\\
 \end{longtable}
 
 \section{Geometría del equipo}
@@ -262,8 +302,9 @@ La tabla resume el contrato de configuración implementado en la copia revisada.
 \codigo{primary\_sign}, \codigo{secondary\_sign} & $+1$ o $-1$ & Signo que adapta los sentidos angulares DICOM al sistema de coordenadas del modelo. Establecerlo con una convención y una prueba geométrica conocida.\\
 \codigo{rotation\_order} & Dos órdenes admitidos & \codigo{primary\_then\_secondary} o \codigo{secondary\_then\_primary}; la composición de rotaciones tridimensionales depende del orden.\\
 \codigo{table\_coordinates} & \codigo{isocenter} o \codigo{legacy} & Convención de las coordenadas de mesa que debe concordar con el triplete escogido por el lector del RDSR.\\
-\codigo{table\_origin\_mm} & Vector de 3 mm & Traslación del origen de la mesa en el sistema del modelo. Obtenerlo de una referencia geométrica definida, no de la posición visual del STL.\\
-\codigo{table\_matrix} & Matriz $3\times3$ & Cambio de base para los ejes de mesa; debe ser ortonormal y de determinante $+1$ o $-1$. Declarar filas/columnas según la convención del código.\\
+\codigo{table\_calibration} & Objeto o ruta & Perfil de la mesa de la sala para la cadena TC $\to$ tablero $\to$ isocentro: dimensiones, \codigo{motion\_matrix\_i\_per\_mm} ($S$, columnas longitudinal, lateral y altura; \codigo{null} para una lectura sin caracterizar), \codigo{motion\_matrix\_status} y \codigo{reference} (marcador medido, o \codigo{origin\_isocenter\_mm} con \codigo{status} y \codigo{estimate}). Con \codigo{patient.ct\_registration}, la colocación usa este perfil y no se requieren \codigo{table\_origin\_mm}, \codigo{table\_matrix} ni \codigo{table\_plane\_z\_mm}.\\
+\codigo{table\_origin\_mm} & Vector de 3 mm & Solo en el modelo sin registro TC: traslación del origen de la mesa en el sistema del modelo. Obtenerlo de una referencia geométrica definida, no de la posición visual del STL.\\
+\codigo{table\_matrix} & Matriz $3\times3$ & Solo en el modelo sin registro TC. Cambio de base para los ejes de mesa; debe ser ortonormal y de determinante $+1$ o $-1$. Declarar filas/columnas según la convención del código.\\
 \codigo{table\_plane\_z\_mm} & mm & Coordenada del plano de mesa en el marco adoptado.\\
 \codigo{table\_half\_width\_mm}, \codigo{table\_half\_length\_mm} & mm & Semianchos y semilongitudes del rectángulo de mesa modelado; positivos.\\
 \codigo{isocenter\_mm} & Vector de 3 mm & Origen del isocentro en el marco del cálculo; si se omite en la geometría del plano, el cargador usa el origen.\\
@@ -285,6 +326,7 @@ La geometría no se deduce íntegramente de que el fabricante y el modelo coinci
 \codigo{mesh\_origin\_mm} & Vector de 3 mm & Traslación local tras convertir unidades y ejes; precede a las inclinaciones y a la colocación del paciente sobre la mesa.\\
 \codigo{thickness\_mm} & mm & Argumento de contexto para factores dependientes de espesor; no calcula transporte ni atenuación dentro del paciente y no se deduce de la malla.\\
 \codigo{origin\_on\_table\_mm} & Vector de 3 mm & Desplazamiento del paciente respecto de la mesa, aplicado tanto a modelos analíticos como a mallas.\\
+\codigo{ct\_registration} & Objeto o ruta & Registro del TC en el tablero ($M_{T\leftarrow C}$): anclaje en el TC y en el tablero con la rotación, o tres o más marcas; asociado a la malla por \codigo{mesh\_sha256} o al TC por \codigo{frame\_of\_reference\_uid}. Si es una estimación, \codigo{status} empieza por \codigo{estimated} y \codigo{estimate} guarda método e hipótesis.\\
 \codigo{tilt\_x\_deg}, \codigo{tilt\_y\_deg} & grados & Rotaciones aplicadas a puntos y normales también en mallas. Son parámetros explícitos; no realizan registro automático.\\
 \codigo{mesh\_max\_edge\_mm} & mm o nulo & Longitud máxima objetivo para refinamiento local de caras; al subdividir puede aumentar el número de triángulos.\\
 \codigo{mesh\_refinement\_roi\_mm} & caja 3D & Región opcional de refinamiento, expresada en coordenadas del marco de cálculo.\\
@@ -327,7 +369,9 @@ En \codigo{factors\_by\_mode}, la estructura interna es la misma y las claves de
 \bottomrule\endfoot
 \codigo{provider} & \codigo{benmakhlouf\_2011}, \codigo{tabulated\_water} & Fuente de pares de factores. El segundo proveedor requiere el directorio de una tabla compatible; el primero usa los datos publicados integrados.\\
 \codigo{dataset\_directory} & Ruta & Obligatoria para \codigo{tabulated\_water}; apunta a la carpeta con datos y \codigo{metadata.json}. Se resuelve desde el JSON. No se añade al proveedor publicado.\\
-\codigo{inherent\_al\_mm} & Valor tabulado & Familia de Al inherente elegida. El cargador no la infiere del RDSR ni interpola entre familias no disponibles.\\
+\codigo{inherent\_al\_mm} & mm Al & Al fijo efectivo del escenario. El cargador no lo infiere del RDSR. Debe ser una familia tabulada, o quedar entre dos si se declara \codigo{aluminium\_interpolation}.\\
+\codigo{aluminium\_interpolation} & \codigo{none}, \codigo{linear\_between\_families} & Por defecto \codigo{none}. Con la segunda, un Al total entre dos familias adyacentes se interpola linealmente, sin extrapolar; la auditoría registra familias y pesos.\\
+\codigo{expected\_anode\_angle\_deg} & grados & Ángulo de ánodo exigido a la tabla seleccionada.\\
 \codigo{target} & \codigo{W} & Blanco de tungsteno que debe concordar con la tabla seleccionada.\\
 \codigo{aluminium\_policy} & \codigo{reject\_additional}, \codigo{fixed\_plus\_event} & Decide cómo tratar Al añadido declarado en el RDSR: rechazarlo para esta familia o sumarlo a la hipótesis fija si la familia resultante está tabulada.\\
 \codigo{field\_shape\_policy} & \codigo{square\_only}, \codigo{equal\_area} & Rechaza campos rectangulares o permite aproximarlos por un cuadrado de igual área. La segunda opción es una aproximación, no una medición de campo cuadrado.\\
@@ -370,12 +414,14 @@ La tabla presenta el significado DICOM (código de concepto), el campo interno y
 \codigo{Positioner Primary Angle} (112011), \codigo{Secondary Angle} (112012) & grados & Ángulos actuales del soporte del tubo usados para la dirección del haz.\\
 \codigo{Positioner Primary End Angle} (113739), \codigo{Secondary End Angle} (113740) & grados & Ángulos finales si se reportan, relevantes en barridos; no sustituyen los ángulos iniciales.\\
 \codigo{Table X/Y/Z Position} (128766/128767/128768) & Triplete \codigo{isocenter}, mm & Posición de mesa expresada respecto al isocentro. El lector requiere triplete completo para esa convención.\\
-\codigo{Table Longitudinal/Lateral/Height Position} (113751/113752/113753) & Triplete \codigo{legacy}, mm & Convención alternativa de posición de mesa. El perfil JSON debe usar la misma convención.\\
+\codigo{Table Longitudinal/Lateral/Height Position} (113751/113752/113753) & Triplete \codigo{legacy}, mm & Lecturas de mesa de la cadena de colocación ($\vect m_k$). Su sentido depende del fabricante: en el Azurion, la longitudinal mueve hacia la izquierda, la lateral hacia la cabecera y la altura crece hacia arriba (sección~\ref{sec:lecturas_azurion}).\\
 \codigo{Distance Source Detector} (113750) & \codigo{sid\_mm}, mm & Distancia fuente--detector.\\
-\codigo{Distance Source Isocenter} (113748) & \codigo{sod\_mm}, mm & Distancia fuente--isocentro en el código del lector. El nombre interno \codigo{sod} no significa distancia fuente--superficie del paciente.\\
+\codigo{Distance Source Isocenter} (113748) & \codigo{sod\_mm}, mm & Distancia fuente--isocentro en el código del lector. El nombre interno \codigo{sod} no significa distancia fuente--superficie del paciente. Algunos equipos no la incluyen (Canon Infinix del conjunto RFM 2024); entonces se toma de la configuración y se marca en la auditoría.\\
 \codigo{Distance Source Reference Point} (113737) & \codigo{srp\_mm}, mm & Distancia fuente--punto de referencia. No asumir que sea idéntica al isocentro; revisar el punto de referencia del equipo.\\
 \codigo{Collimated Field Width/Height} (113789/113788) & mm & Dimensiones del campo colimado reportadas. Cuando no están disponibles, no se deben sustituir sin evidencia por dimensiones físicas del detector.\\
-\codigo{Collimated Field Area} (113790) & m$^2$ o cm$^2$ & Área colimada. Si el informe no contiene ancho y alto pero sí área, el lector construye un campo cuadrado equivalente; la forma rectangular original se pierde en esa aproximación.\\
+\codigo{Collimated Field Area} (113790) & m$^2$ o cm$^2$ & Área colimada. Si el informe no contiene ancho y alto pero sí área, el lector construye un campo cuadrado equivalente; la forma rectangular original se pierde en esa aproximación. El área se refiere al detector; en el Canon Infinix del conjunto RFM 2024 los datos son compatibles con una referencia a 1000 mm (sección~\ref{chap:rfm2024}).\\
+\codigo{Patient Orientation}, \codigo{Modifier}, \codigo{Table Relationship} (113743/113744/113745) & Postura & Postura del paciente durante el evento (por ejemplo, supino y cabeza primero). Se usa para la rotación TC--tablero estimada; solo se combinan códigos completos y coherentes entre eventos.\\
+\codigo{Target Region} (123014) & Región diana & Solo elige el punto diana de la colocación estimada; no restringe el cálculo.\\
 \end{longtable}
 Los requisitos geométricos del validador de evento incluyen $K_{a,r}$, ángulos primario/secundario, posición completa de mesa, SID, distancia fuente--isocentro, distancia al punto de referencia y ancho/alto de campo. Para las etapas calibrada y de dosis superficial también se exige calidad del haz identificable y los factores correspondientes. El código puede aceptar sustituciones de geometría configuradas en perfiles específicos de investigación, pero deben tratarse como hipótesis y quedar auditables.
 

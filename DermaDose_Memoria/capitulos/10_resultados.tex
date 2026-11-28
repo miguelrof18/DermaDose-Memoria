@@ -1,6 +1,6 @@
 \chapter{Resultados documentados y verificación actual}
 \section{Organización de la evidencia}
-Se presentan por separado los resultados del antecedente y los ejecutados para esta memoria. La auditoría histórica evaluó geometría, convergencia y rendimiento sobre ejemplos sintéticos. La verificación actual se concentra en el soporte Azurion, la integración espectral y las tablas derivadas. No se combinan ambos grupos para atribuir una validación clínica acumulativa.
+Se presentan por separado los resultados del antecedente y los ejecutados para esta memoria. La auditoría histórica evaluó geometría, convergencia y rendimiento sobre ejemplos sintéticos. La verificación actual se concentra en el soporte Azurion, la integración espectral y las tablas derivadas. No se combinan ambos grupos para atribuir una validación clínica acumulativa. La comparación con medidas independientes, posterior a estos estudios, se presenta en el capítulo~\ref{chap:rfm2024}.
 
 El script \codigo{scripts/estudio_espectral.py} reproduce los estudios nuevos sin datos de pacientes. Conserva CSV, comparación JSON y versiones de dependencias. Las pruebas focalizadas se ejecutaron con salida satisfactoria y el registro identifica su comando y alcance. No se ha repetido la suite histórica completa ni los tiempos de Windows del usuario.
 
@@ -87,7 +87,7 @@ En este escenario el factor combinado varía aproximadamente entre $-\num{0.62}\
 No se extrapola esta sensibilidad a todos los kVp y filtros. Tampoco se usa para afirmar que la hipótesis de \num{3.1} mm Al sea adecuada. La aportación del estudio es proporcionar una comprobación reproducible y una base para diseñar medidas que discriminen parámetros.
 
 \section{Cobertura del RDSR y ausencia de un resultado clínico final}
-El inventario de filtros del capítulo anterior ha sido repetido en esta edición. Bajo Al fijo de \num{3.1} mm, la tabla derivada cubre los kVp y combinaciones Al/Cu de los 101 eventos cuando se consulta a un lado de referencia de 10 cm. Es una comprobación del proveedor, sin malla ni cálculo de campo real.
+El inventario de filtros del capítulo anterior se repitió en la edición de octubre. Bajo Al fijo de \num{3.1} mm, la tabla derivada cubre los kVp y combinaciones Al/Cu de los 101 eventos cuando se consulta a un lado de referencia de 10 cm. Es una comprobación del proveedor, sin malla ni cálculo de campo real.
 
 No se demuestra con ello que los tamaños locales de todos los elementos queden dentro de 5--35 cm, ni que la geometría sea válida. El evento con distancias nulas sigue requiriendo resolución, y la posición del contorno sigue sin registro experimental. No se presenta una PSD del procedimiento como resultado final de esta memoria.
 
