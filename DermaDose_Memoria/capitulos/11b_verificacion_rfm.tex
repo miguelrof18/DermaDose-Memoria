@@ -1,6 +1,6 @@
 \chapter{Verificación con el conjunto experimental RFM 2024}
 \label{chap:rfm2024}
-DermaDose 0.8.0 reproduce las 27 medidas del conjunto de Gañán Mora, Sánchez Casanueva y Fernández Soto \citep{ganan2024} dentro de la tolerancia del 13\,\% (95\,\%), y 23 de ellas dentro del 6,5\,\% (68\,\%). La diferencia media con la dosis medida es de $+3{,}0$\,\%, con una desviación típica del 3,3\,\%. Con el mismo criterio, los valores publicados de SkinDose2D dan $-1{,}2\pm4{,}2$\,\% y cinco casos fuera del 6,5\,\%.
+DermaDose 0.8.1 reproduce las 27 medidas del conjunto de Gañán Mora, Sánchez Casanueva y Fernández Soto \citep{ganan2024} dentro de la tolerancia del 13\,\% (95\,\%), y 23 de ellas dentro del 6,5\,\% (68\,\%). La diferencia media con la dosis medida es de $+3{,}0$\,\%, con una desviación típica del 3,3\,\%. Con el mismo criterio, los valores publicados de SkinDose2D dan $-1{,}2\pm4{,}2$\,\% y cinco casos fuera del 6,5\,\%.
 
 Es la primera comparación de DermaDose con medidas independientes. Las irradiaciones se hicieron en un Canon Infinix-8000 y en un Philips Azurion 7 M20 de otras instalaciones. El estudio verifica la implementación (geometría, factores y su combinación), pero no caracteriza el Azurion de Valdecilla ni sustituye las medidas de su mesa, su calibración y su colocación.
 
@@ -140,20 +140,51 @@ Los datos tampoco permiten decidir el plano de referencia del área. El cociente
 \end{itemize}
 
 \subsection{Hipótesis que no explican las diferencias}
-Promediar sobre la cara de la cámara cambia el resultado como máximo un 0,3\,\%. Modelar la oblicuidad de la mesa como longitud de camino, $T(\theta)=T_0^{1/\cos\theta}$, en lugar del término de DeLorenzo, lo aumenta hasta un 2,1\,\% a 45°. Los casos angulados 13--17 quedan entre 1,2 y 2,8 puntos por debajo del caso base del Azurion, dentro de la incertidumbre de la medida. El espesor del maniquí (casos 8 y 11) cambia la dosis medida por unidad de $K_{a,r}$ menos de un 1\,\%; el modelo, que usa factores de un maniquí de 15 cm, da en ambos casos la misma diferencia que en el caso base, con un margen de 1 punto. Los desplazamientos de mesa de los casos angulados fijan además los signos de las lecturas de mesa del Azurion (sección~\ref{sec:lecturas_azurion}).
+Promediar sobre la cara de la cámara cambia el resultado como máximo un 0,3\,\%. En la configuración del estudio, modelar la oblicuidad de la mesa como longitud de camino, $T(\theta)=T_0^{1/\cos\theta}$, en lugar del término de DeLorenzo, lo aumenta hasta un 2,1\,\% a 45°: ambos términos angulares son parecidos, y la diferencia procede de que $T_0$ depende de la calidad y del campo. Los casos angulados 13--17 quedan entre 1,2 y 2,8 puntos por debajo del caso base del Azurion, dentro de la incertidumbre de la medida. El espesor del maniquí (casos 8 y 11) cambia la dosis medida por unidad de $K_{a,r}$ menos de un 1\,\%; el modelo, que usa factores de un maniquí de 15 cm, da en ambos casos la misma diferencia que en el caso base, con un margen de 1 punto. Los desplazamientos de mesa de los casos angulados fijan además los signos de las lecturas de mesa del Azurion (sección~\ref{sec:lecturas_azurion}).
+
+\subsection{Transmisión fija de los perfiles y corrección angular}\label{sec:rfm_angular}
+La configuración del estudio usa el ajuste de DeLorenzo solo para la verificación. Los perfiles del programa usan otra hipótesis: una transmisión fija $T_0=\num{0.8}$, sin medir en ninguna sala, y hasta la versión 0.8.0 una corrección angular unidad. Para saber qué supone esa hipótesis, los 27 casos se repitieron con $T_0=\num{0.8}$ y la misma geometría, cambiando solo el término angular \codigo{table_angular}, evaluado por rayo con su ángulo $\theta$ respecto a la normal del tablero.
+
+Se compararon cuatro términos. El primero es la unidad. El segundo es el modelo de lámina, en el que el haz recorre un espesor $t/\cos\theta$ del soporte:
+\begin{equation}
+\frac{T(\theta)}{T_0}=T_0^{\,1/\cos\theta-1}.
+\end{equation}
+Con $T_0=\num{0.8}$ vale 0,992 a 15°, 0,966 a 30° y 0,912 a 45°. El tercero es el término angular de DeLorenzo en la parametrización de SkinDose2D. El cuarto es el factor $F_\theta$ de DeLorenzo y Goode \citep{delorenzo2019}, medido con una mesa GE, una colchoneta de 8 cm y 20 cm de PMMA (su ecuación 7).
+
+\begin{table}[htbp]\centering\small
+\caption{Corrección angular de la mesa con $T_0=\num{0.8}$ fijo en los 27 casos. La tendencia se ajusta sobre los casos angulados 13--18; el caso 19 se discute en el texto.}\label{tab:rfm_angular}
+\begin{tabular}{lrrrr}\toprule
+Término angular & \shortstack[r]{Media $\pm$ DE\\(\%)} & \shortstack[r]{Fuera de\\6,5 / 13\,\%} & \shortstack[r]{Tendencia\\(\% cada 10°)} & \shortstack[r]{Caso 14,\\45° (\%)}\\\midrule
+Unidad (perfiles hasta 0.8.0) & $-1{,}1\pm4{,}8$ & 4 / 1 & $+2{,}5$ & $+6{,}3$\\
+Lámina (perfiles desde 0.8.1) & $-2{,}1\pm4{,}2$ & 3 / 1 & $-0{,}3$ & $-3{,}1$\\
+DeLorenzo (SkinDose2D) & $-2{,}1\pm4{,}2$ & 3 / 1 & $-0{,}3$ & $-2{,}8$\\
+DeLorenzo y Goode (2019) & $-3{,}8\pm5{,}2$ & 7 / 2 & $-3{,}8$ & $-15{,}7$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering\input{figuras/rfm2024_angular}
+\caption{Casos angulados del Azurion con $T_0=\num{0.8}$ fijo. Sin corrección angular, la diferencia crece con el ángulo; con el modelo de lámina, la tendencia desaparece. Líneas discontinuas: ajuste lineal sobre los casos 13--18. Banda gris: $\pm6{,}5$\,\%. Datos: \codigo{datos/rfm2024_angular.dat}.}\label{fig:rfm_angular}
+\end{figure}
+
+Sin corrección angular, la diferencia de los casos angulados crece un 2,5\,\% por cada 10° y llega a $+6{,}3$\,\% a 45° (tabla~\ref{tab:rfm_angular} y figura~\ref{fig:rfm_angular}): el modelo pasa por alto que el recorrido por la mesa aumenta con el ángulo. Con el modelo de lámina, los casos 13--18 quedan entre $-1{,}8$ y $-3{,}4$\,\%, sin tendencia, y la desviación típica de los 16 casos del Azurion baja de 3,6 a 2,3\,\%. Los 20 casos a incidencia normal no cambian, porque el término vale 1 a 0°. El término de SkinDose2D da prácticamente el mismo resultado en este intervalo de ángulos, lo que refuerza la interpretación geométrica. El $F_\theta$ de 2019 sobrecorrige: cae un 13\,\% a 40° porque, como señalan sus autores, parte del haz entraba por el lateral del bloque de PMMA, y además corresponde a una colchoneta mucho más gruesa.
+
+El caso 19 ($+5{,}6$\,\% con la lámina) repite la geometría del caso 18 ($-1{,}8$\,\%) con 0,1 mm Cu en lugar de 0,4 mm. La diferencia entre ambos procede de la calidad del haz, que una transmisión fija no recoge, y no del ángulo: con el ajuste de DeLorenzo, que sí depende del Cu, el caso 19 queda en $+4{,}1$\,\%.
+
+Con la lámina, la media global baja a $-2$\,\%, porque los casos angulados ya no compensan a los casos a incidencia normal. Con $T_0=\num{0.82}$, el valor central de la transmisión implícita en las medidas (tabla~\ref{tab:rfm_transmision}), la media del Azurion queda en $+0{,}9$\,\% y ningún caso supera el 13\,\%. Los perfiles mantienen $T_0=\num{0.8}$: el modelo de lámina es una hipótesis física independiente de estas medidas, pero recalibrar $T_0$ con ellas sí sería un ajuste. El valor debe salir de una medida de la mesa y la colchoneta de la sala en la geometría clínica, con el dosímetro sobre la colchoneta y con retrodispersor. Medida en aire libre, la transmisión no recoge la dispersión hacia delante del soporte: DeLorenzo y Goode encontraron que el producto de la transmisión en aire por la retrodispersión subestima la dosis un 16\,\% de media en incidencia por debajo de la mesa \citep{delorenzo2019}.
 
 \section{Cambios derivados en DermaDose}
-El estudio motivó dos cambios en la versión 0.8.0, ninguno de los cuales ajusta el modelo a las medidas:
+El estudio motivó dos cambios en la versión 0.8.0 y uno en la 0.8.1, ninguno de los cuales ajusta el modelo a las medidas:
 \begin{itemize}
 \item \codigo{surface_factors.aluminium_interpolation = linear_between_families}: interpolación lineal entre familias de Al adyacentes, sin extrapolar y registrada en la auditoría. Hace posible el caso 6, cuyo Al total (4,9 mm) no está tabulado.
 \item Perfil de mesa del Azurion: la columna lateral de $S$ pasa de desconocida a $+1$ (cabecera), con los signos y ganancias de la tabla~\ref{tab:lecturas_azurion}.
+\item Versión 0.8.1. Perfiles de investigación (\codigo{azurion_benmakhlouf_spekpy}, \codigo{ejemplo/equipo_azurion}, \codigo{benmakhlouf_tabulado} y \codigo{equipo_benmakhlouf_investigacion}): \codigo{table_angular} pasa de 1 a la tabla de lámina \codigo{SLAB-T0.80}, de 0 a 90° cada grado y constante desde 80°, con el mismo $T_0$ que \codigo{table_normal} (sección~\ref{sec:rfm_angular}). Es un cambio de datos; el código no cambia. Los perfiles sintéticos de autoconsistencia conservan la unidad.
 \end{itemize}
-De forma deliberada no se ajustó la transmisión de mesa a estas medidas: un ajuste invalidaría la verificación.
+De forma deliberada no se ajustó la transmisión de mesa a estas medidas, ni el ajuste de DeLorenzo de la configuración del estudio ni el $T_0$ de los perfiles: un ajuste invalidaría la verificación.
 
 \section{Alcance y límites}
 \begin{itemize}
 \item \textbf{Hipótesis propias.} El radio efectivo de la cámara (43,5 mm) no figura en el artículo; su efecto es como máximo del 0,3\,\%. La filtración fija del Canon no está caracterizada y se supusieron 3,1 mm Al: con 2,5 mm, la media del Canon pasa de $+1{,}7$\,\% a $+0{,}1$\,\%.
 \item \textbf{Alcance.} Se compara una dosis puntual en el centro del campo de un maniquí plano, en dos salas y sin proyecciones laterales. No se verifica la distribución, el registro del TC ni el trazado sobre una malla anatómica.
-\item \textbf{Siguiente paso.} Medir la transmisión de la mesa y la colchoneta de Valdecilla con la hoja «Transmisión mesa y colchoneta», ya preparada para fluoroscopia y cine a 0°, 30° y 45°, e introducirla como factor tabulado. Es la mayor fuente de incertidumbre del modelo y la causa más probable del sesgo residual.
+\item \textbf{Siguiente paso.} Medir la transmisión de la mesa y la colchoneta de Valdecilla con la hoja «Transmisión mesa y colchoneta», ya preparada para fluoroscopia y cine a 0°, 30° y 45°, e introducirla como factor tabulado. Es la mayor fuente de incertidumbre del modelo y la causa más probable del sesgo residual. Las medidas a 30° y 45° permitirán además comprobar el modelo de lámina en esa mesa.
 \end{itemize}
 \FloatBarrier

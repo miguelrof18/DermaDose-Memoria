@@ -32,7 +32,7 @@ Siguen pendientes la identidad y configuración exactas del tubo, la calidad esp
 
 Las correcciones aumentan la trazabilidad y consistencia. No permiten afirmar que todo RDSR de Azurion sea procesable ni que un cálculo terminado esté clínicamente validado.
 
-\section{Revisión de noviembre de 2026: versiones 0.6.0 a 0.8.0}
+\section{Revisión de noviembre de 2026: versiones 0.6.0 a 0.8.1}
 \label{sec:revision_noviembre}
 La revisión de noviembre contrastó de nuevo el código completo. La versión 0.6.0 no cambia la física: en los casos de regresión comparados, los mapas, las métricas y la media de 1 cm$^2$ son idénticos a los de la versión 0.5.3. Corrige estos errores:
 \begin{enumerate}
@@ -46,5 +46,7 @@ La revisión de noviembre contrastó de nuevo el código completo. La versión 0
 La versión 0.7.0 corrige un error de geometría de mayor alcance: la geometría heredada de los perfiles Azurion asignaba las lecturas de mesa longitudinal y lateral al revés que la configuración Radimetrics de la sala. Se sustituyen todas las colocaciones anteriores por la cadena del capítulo~\ref{chap:referencias}, en la que una lectura sin caracterizar detiene el cálculo si cambia, en lugar de suponer un sentido.
 
 La versión 0.8.0 incorpora la interpolación opcional entre familias de Al y fija el signo lateral de la mesa del Azurion con los RDSR del conjunto RFM 2024 (capítulo~\ref{chap:rfm2024}).
+
+La versión 0.8.1 cambia solo datos de los perfiles de investigación: la corrección angular de la transmisión de mesa pasa de la unidad al modelo de lámina (sección~\ref{sec:rfm_angular}). La prueba de dosis final con la mesa incluye ahora ese factor por rayo, y deja de buscar en el presupuesto de incertidumbre un texto que el proveedor tabulado ya no emite.
 
 En el proyecto de esta memoria, los ficheros auxiliares de compilación guardados en el repositorio (\codigo{.aux}, \codigo{.toc} y similares) procedían de otra versión de babel e impedían compilar en una instalación limpia. Se retiran del control de versiones; el PDF compilado se conserva. También se corrige la macro de código de la memoria, que suprimía los espacios: órdenes como \codigo{python -m pytest} o conceptos como \codigo{X-Ray Radiation Dose SR Storage} aparecían sin separación.

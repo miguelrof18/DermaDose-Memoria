@@ -1,0 +1,9 @@
+% Casos angulados RFM 2024 con T0 = 0,8 fijo: diferencia con la medida (%) según la corrección angular de mesa
+caso angulo sin_angulo lamina skindose2d dlg2019
+15 15.0 -1.47 -2.27 -2.13 -4.32
+16 21.1 -0.71 -2.31 -2.26 -5.89
+13 30.0 0.97 -2.46 -2.56 -8.92
+18 30.0 1.69 -1.77 -1.86 -8.27
+19 30.0 9.27 5.55 5.45 -2.19
+17 33.2 0.96 -3.36 -3.48 -10.95
+14 45.0 6.26 -3.11 -2.80 -15.72
